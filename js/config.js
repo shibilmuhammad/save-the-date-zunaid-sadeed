@@ -7,6 +7,20 @@
 const WEDDING_CONFIG = {
   pageTitle: "Zunaid, Sadeed & Sharveen, Safreen — Save the Date",
 
+  introVideo: {
+    enabled: true,
+    posterSrc: "assets/photos/Luxurious Burgundy Wedding Invitation Envelope.png",
+    src: "assets/photos/Double_wedding_invitation_video_…_31b41b6d_1080p.mp4",
+    openLabel: "Tap to Open Invitation",
+    fadeBeforeEndSeconds: 1.15,
+  },
+
+  audio: {
+    enabled: true,
+    src: "assets/photos/audio/kudmayi-film-version-8k-video-rocky-aur-rani-kii-prem-kahaani-ranveer-alia-sha_U36Mu7GB.mp3",
+    loop: true,
+  },
+
   couple: {
     // Displayed exactly as provided — do not pair or omit any names
     groomNames: ["Zunaid", "Sadeed"],

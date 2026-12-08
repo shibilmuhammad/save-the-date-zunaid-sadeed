@@ -6,6 +6,21 @@
   <title>Zunaid, Sadeed &amp; Sharveen, Safreen — Save the Date</title>
   <meta name="description" content="Save the Date — Wednesday, 23 December 2026 at Zara Convention Centre, Ganjimata, Kaikamba." />
 
+  <!-- Social / WhatsApp Link Preview (Open Graph & Twitter) -->
+  <!-- Note: Once hosted (e.g. Vercel), prepend your full https:// domain to og:url, og:image, and twitter:image -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Save the Date — Zunaid &amp; Sharveen | Sadeed &amp; Safreen" />
+  <meta property="og:description" content="Wednesday, 23 December 2026 at 11:00 AM · Zara Convention Centre, Ganjimata, Kaikamba" />
+  <meta property="og:image" content="assets/og-preview.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="675" />
+  <meta property="og:image:alt" content="Save the Date — 23 December 2026 at Zara Convention Centre" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Save the Date — Zunaid &amp; Sharveen | Sadeed &amp; Safreen" />
+  <meta name="twitter:description" content="Wednesday, 23 December 2026 at 11:00 AM · Zara Convention Centre, Ganjimata, Kaikamba" />
+  <meta name="twitter:image" content="assets/og-preview.jpg" />
+
   <!-- Google Fonts matching reference editorial serif & calligraphic typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,8 +31,84 @@
 
   <link rel="stylesheet" href="css/styles.css" />
 </head>
-<body>
+<body class="is-intro-active">
   <div id="root">
+    <!-- Opening envelope cover -> tap to play video -> fade into website -->
+    <div class="intro-overlay" data-intro-overlay aria-label="Opening Invitation">
+      <video
+        class="intro-overlay__video"
+        data-intro-video
+        muted
+        playsinline
+        preload="auto"
+      ></video>
+
+      <div
+        class="intro-cover"
+        data-intro-cover
+        role="button"
+        tabindex="0"
+        aria-label="Tap to open wedding invitation"
+      >
+        <img
+          class="intro-cover__img"
+          data-intro-poster
+          src="assets/photos/Luxurious%20Burgundy%20Wedding%20Invitation%20Envelope.png"
+          alt="Burgundy wedding invitation envelope with Z and S wax seal"
+        />
+        <span class="intro-cover__seal-pulse" aria-hidden="true"></span>
+        <span class="intro-cover__cta">
+          <span class="intro-cover__cta-shimmer" aria-hidden="true"></span>
+          <span class="intro-cover__cta-sparkle" aria-hidden="true">&#10022;</span>
+          <span class="intro-cover__cta-text" data-bind="introVideo.openLabel">Tap to Open Invitation</span>
+          <span class="intro-cover__cta-sparkle" aria-hidden="true">&#10022;</span>
+        </span>
+      </div>
+
+      <div class="intro-overlay__controls" data-intro-controls hidden>
+        <button
+          type="button"
+          class="intro-overlay__btn intro-overlay__btn--mute"
+          data-intro-mute
+          aria-label="Mute opening video"
+          aria-pressed="true"
+        >
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">
+            <path d="M11 5L6 9H3v6h3l5 4V5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </button>
+
+        <button type="button" class="intro-overlay__btn" data-intro-skip>
+          <span>Skip</span>
+          <span aria-hidden="true">&#8594;</span>
+        </button>
+      </div>
+    </div>
+
+    <audio data-bg-audio preload="auto" loop></audio>
+
+    <button
+      type="button"
+      class="music-btn"
+      data-music-btn
+      aria-label="Pause background music"
+      aria-pressed="false"
+      hidden
+    >
+      <svg class="music-btn__icon" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+        <path
+          d="M9 18V6.5L19 4.5V16"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <circle cx="6.5" cy="18" r="2.5" stroke="currentColor" stroke-width="1.6" />
+        <circle cx="16.5" cy="16" r="2.5" stroke="currentColor" stroke-width="1.6" />
+      </svg>
+    </button>
+
     <!-- Stationary floral & parchment stage behind Page 4 onward -->
     <div class="fixed-stage" aria-hidden="true">
       <div class="page__bg"></div>
