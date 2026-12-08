@@ -255,8 +255,8 @@
         }
       }
 
-      // Cap to ~190 fine dust motes for smooth 60/120fps across mobile devices
-      const maxParticles = 190;
+      // Cap to ~145 fine dust motes for smooth 60/120fps across mobile devices
+      const maxParticles = 145;
       if (hits.length > maxParticles) {
         const stride = hits.length / maxParticles;
         const sampled = [];
@@ -375,39 +375,75 @@
     }
   }
 
-  function setupSubtleParallax() {
-    const prefersReduced =
-      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return;
+  function createCardCoupleParticles(stage) {
+    const canvas = stage && stage.querySelector("[data-couple-particles]");
+    if (!canvas) return () => {};
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return () => {};
 
-    const slots = Array.from(document.querySelectorAll(".page .couple-slot"));
-    if (slots.length === 0) return;
+    let particles = [];
+    let lastW = 0;
+    let lastH = 0;
 
-    let ticking = false;
-    function updateParallax() {
-      ticking = false;
-      const vh = window.innerHeight || 700;
-      slots.forEach((slot) => {
-        const page = slot.parentElement;
-        if (!page) return;
-        const rect = page.getBoundingClientRect();
-        if (rect.bottom < 0 || rect.top > vh) return;
-        const progress = rect.top / vh; // -1..1
-        const offset = Math.max(-10, Math.min(10, progress * 10));
-        slot.style.setProperty("--parallax-y", `${offset.toFixed(1)}px`);
+    function buildParticles() {
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(120, Math.round(rect.width));
+      const h = Math.max(90, Math.round(rect.height));
+      if (w === lastW && h === lastH && particles.length > 0) return;
+      lastW = w;
+      lastH = h;
+      canvas.width = w;
+      canvas.height = h;
+
+      const goldPalette = [
+        "rgba(222, 184, 110,",
+        "rgba(238, 209, 146,",
+        "rgba(194, 149, 76,",
+      ];
+
+      particles = Array.from({ length: 72 }, (_, i) => {
+        const bandY = i % 2 === 0 ? h * 0.34 : h * 0.66;
+        const tx = w * (0.2 + ((i * 37) % 60) / 100);
+        const ty = bandY + (((i * 29) % 24) - 12);
+        const angle = i * 2.39996;
+        const sx = Math.max(8, Math.min(w - 8, tx + Math.cos(angle) * (36 + (i % 5) * 8)));
+        const sy = Math.max(8, Math.min(h - 8, ty + Math.sin(angle) * (20 + (i % 4) * 6)));
+        return {
+          sx,
+          sy,
+          tx,
+          ty,
+          r: 0.9 + (i % 3) * 0.38,
+          color: goldPalette[i % goldPalette.length],
+        };
       });
     }
 
-    window.addEventListener(
-      "scroll",
-      () => {
-        if (!ticking) {
-          ticking = true;
-          requestAnimationFrame(updateParallax);
-        }
-      },
-      { passive: true }
-    );
+    return function draw(p) {
+      if (p <= 0.02 || p >= 0.92) {
+        if (lastW > 0) ctx.clearRect(0, 0, lastW, lastH);
+        return;
+      }
+      buildParticles();
+      ctx.clearRect(0, 0, lastW, lastH);
+
+      const moveT = Math.max(0, Math.min(1, (p - 0.06) / 0.56));
+      const eased = 1 - Math.pow(1 - moveT, 3);
+      const fadeIn = Math.min(1, p / 0.16);
+      const fadeOut = p < 0.54 ? 1 : Math.max(0, 1 - (p - 0.54) / 0.36);
+      const arc = Math.sin(moveT * Math.PI);
+
+      for (let i = 0; i < particles.length; i++) {
+        const pt = particles[i];
+        const x = pt.sx + (pt.tx - pt.sx) * eased + Math.cos(i) * 8 * arc;
+        const y = pt.sy + (pt.ty - pt.sy) * eased + Math.sin(i) * 6 * arc;
+        const alpha = fadeIn * fadeOut * (0.42 + 0.25 * eased);
+        ctx.fillStyle = `${pt.color} ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(x, y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
   }
 
   function setupScrollInteractions() {
@@ -420,91 +456,147 @@
       });
     });
 
-    const pages = document.querySelectorAll(".page");
-    const cards = document.querySelectorAll(".reveal-card");
-    const animNodes = document.querySelectorAll("[data-anim]");
-    const coupleStages = document.querySelectorAll("[data-couple-stage]");
+    const heroPage = document.getElementById("page1");
+    const heroSlot = heroPage ? heroPage.querySelector(".couple-slot") : null;
+    const scrollPages = Array.from(document.querySelectorAll(".page:not(.page--cover)"));
+    const cards = Array.from(document.querySelectorAll(".reveal-card"));
+    const fixedFlorals = document.querySelector(".fixed-stage .page__florals");
+    const cardCoupleStage = document.querySelector('[data-couple-stage="card"]');
+    const drawCardParticles = createCardCoupleParticles(cardCoupleStage);
 
-    if (!("IntersectionObserver" in window)) {
-      pages.forEach((p) => p.classList.add("is-visible"));
-      cards.forEach((c) => c.classList.add("is-visible"));
-      animNodes.forEach((a) => a.classList.add("is-anim-visible"));
-      coupleStages.forEach((s) => s.classList.add("is-names-visible", "is-finished"));
+    const prefersReduced =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReduced) {
+      if (heroPage && !document.body.classList.contains("is-intro-active")) {
+        heroPage.classList.add("is-visible");
+        const heroStage = heroPage.querySelector('[data-couple-stage="hero"]');
+        if (heroStage) heroStage.classList.add("is-names-visible", "is-finished");
+      }
       return;
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.14 }
-    );
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const easeOut = (t) => 1 - Math.pow(1 - clamp01(t), 3);
 
-    pages.forEach((page, idx) => {
-      if (idx === 0 && document.body.classList.contains("is-intro-active")) {
-        return;
+    const targets = [...scrollPages, ...cards];
+    const activeSet = new Set(targets);
+
+    if ("IntersectionObserver" in window) {
+      const visObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              activeSet.add(entry.target);
+            } else {
+              activeSet.delete(entry.target);
+            }
+          });
+        },
+        { rootMargin: "220px 0px" }
+      );
+      targets.forEach((el) => visObserver.observe(el));
+    }
+
+    let rafId = null;
+
+    function updateScrollProgress() {
+      rafId = null;
+      const vh = window.innerHeight || 700;
+
+      // Batch all layout reads before DOM style writes
+      const measurements = [];
+      activeSet.forEach((el) => {
+        measurements.push({ el, rect: el.getBoundingClientRect(), isCard: el.classList.contains("reveal-card") });
+      });
+      const heroRect = heroPage ? heroPage.getBoundingClientRect() : null;
+      const page4El = document.getElementById("page4");
+      const page4Rect = page4El ? page4El.getBoundingClientRect() : null;
+
+      // Batch writes
+      if (heroSlot && heroRect) {
+        const progress = heroRect.top / vh;
+        const offset = Math.max(-10, Math.min(10, -progress * 10));
+        heroSlot.style.setProperty("--parallax-y", `${offset.toFixed(1)}px`);
       }
-      observer.observe(page);
-    });
 
-    const cardObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            cardObserver.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.1 }
-    );
-    cards.forEach((card) => cardObserver.observe(card));
-
-    // Individual scroll-triggered text reveal observer
-    const textObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-anim-visible");
-            textObserver.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.18, rootMargin: "0px 0px -16px 0px" }
-    );
-    animNodes.forEach((node) => {
-      if (pages[0] && pages[0].contains(node) && document.body.classList.contains("is-intro-active")) {
-        return;
+      if (fixedFlorals && page4Rect) {
+        const total = Math.max(vh, page4Rect.height);
+        const stageRatio = clamp01(-page4Rect.top / total);
+        const parallax = (stageRatio - 0.5) * -16;
+        fixedFlorals.style.setProperty("--stage-parallax", `${parallax.toFixed(1)}px`);
       }
-      textObserver.observe(node);
-    });
 
-    // Scroll-triggered couple particle assembly on Card 1 (Page 4+)
-    const coupleObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            runCoupleReveal(entry.target);
-            coupleObserver.unobserve(entry.target);
+      measurements.forEach(({ el, rect, isCard }) => {
+        let p;
+        if (isCard) {
+          const travel = Math.min(vh * 0.62, Math.max(vh * 0.4, rect.height * 0.92));
+          p = clamp01((vh - rect.top) / travel);
+        } else {
+          // Pages 2 & 3 finish smoothly just before reaching top of viewport
+          p = clamp01((vh - rect.top) / (vh * 0.88));
+        }
+
+        const pEarly = easeOut(p / 0.38);
+        const pMid = easeOut((p - 0.15) / 0.5);
+        const pLate = easeOut((p - 0.42) / 0.46);
+        const pFinish = easeOut((p - 0.72) / 0.28);
+
+        el.style.setProperty("--p", p.toFixed(3));
+        el.style.setProperty("--p-early", pEarly.toFixed(3));
+        el.style.setProperty("--p-mid", pMid.toFixed(3));
+        el.style.setProperty("--p-late", pLate.toFixed(3));
+        el.style.setProperty("--p-finish", pFinish.toFixed(3));
+
+        if (p >= 0.96) {
+          el.classList.add("is-settled");
+        } else if (p < 0.25) {
+          el.classList.remove("is-settled");
+        }
+
+        if (!isCard) {
+          const slot = el.querySelector(".couple-slot");
+          if (slot) {
+            const parallax = Math.max(-8, Math.min(8, (rect.top / vh) * 8));
+            slot.style.setProperty("--parallax-y", `${parallax.toFixed(1)}px`);
           }
-        });
-      },
-      { threshold: 0.25 }
-    );
-    coupleStages.forEach((stage) => {
-      if (stage.getAttribute("data-couple-stage") === "hero") return;
-      coupleObserver.observe(stage);
-    });
+        }
 
-    // Reveal initial page + hero couple stage immediately when no opening intro is active
-    if (pages[0] && !document.body.classList.contains("is-intro-active")) {
-      pages[0].classList.add("is-visible");
-      const heroStage = pages[0].querySelector('[data-couple-stage="hero"]');
+        if (el.id === "card-cordial" && cardCoupleStage) {
+          const pair1 = easeOut((p - 0.16) / 0.42);
+          const pair2 = easeOut((p - 0.36) / 0.42);
+          const div = easeOut((p - 0.62) / 0.3);
+
+          cardCoupleStage.style.setProperty("--p-pair-1", pair1.toFixed(3));
+          cardCoupleStage.style.setProperty("--p-pair-2", pair2.toFixed(3));
+          cardCoupleStage.style.setProperty("--p-divider", div.toFixed(3));
+
+          if (p >= 0.92) {
+            cardCoupleStage.classList.add("is-gold-sweep");
+          } else if (p < 0.25) {
+            cardCoupleStage.classList.remove("is-gold-sweep");
+          }
+
+          drawCardParticles(p);
+        }
+      });
+    }
+
+    function scheduleUpdate() {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(updateScrollProgress);
+    }
+
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
+
+    // Initial pass so sections above/below initial position start in sync
+    updateScrollProgress();
+
+    // Reveal Page 1 + hero couple stage immediately when no opening intro is active
+    if (heroPage && !document.body.classList.contains("is-intro-active")) {
+      heroPage.classList.add("is-visible");
+      const heroStage = heroPage.querySelector('[data-couple-stage="hero"]');
       if (heroStage) runCoupleReveal(heroStage);
     }
   }
@@ -1063,7 +1155,6 @@
     });
 
     setupScrollInteractions();
-    setupSubtleParallax();
     setupScratchCard();
     initPetals();
   });

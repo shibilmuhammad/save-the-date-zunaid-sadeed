@@ -439,18 +439,24 @@ body.is-intro-active .scroll-wrapper {
   display: block;
 }
 
-html.has-motion .arch-path {
+/* Scroll-driven Mughal Arch stroke draw for Pages 2 & 3; arrival draw for Page 1 */
+html.has-motion .page--cover .arch-path {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   transition: stroke-dashoffset 1.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-html.has-motion .arch-path--inner {
+html.has-motion .page--cover .arch-path--inner {
   transition-delay: 0.18s;
 }
 
-html.has-motion .page.is-visible .arch-path {
+html.has-motion .page--cover.is-visible .arch-path {
   stroke-dashoffset: 0;
+}
+
+html.has-motion .page:not(.page--cover) .arch-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--p-early, 1));
 }
 
 .page__florals {
@@ -463,22 +469,56 @@ html.has-motion .page.is-visible .arch-path {
   pointer-events: none;
 }
 
+.fixed-stage .page__florals {
+  transform: translate3d(0, var(--stage-parallax, 0px), 0);
+}
+
 .floral-corner {
   position: absolute;
   overflow: hidden;
   pointer-events: none;
   will-change: transform, opacity;
+}
+
+html.has-motion .page--cover .floral-corner {
+  opacity: 0;
+  transform: scale(0.9);
   transition: opacity 1s cubic-bezier(0.22, 1, 0.36, 1), transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-html.has-motion .page .floral-corner {
-  opacity: 0;
-  transform: scale(0.95);
-}
-
-html.has-motion .page.is-visible .floral-corner {
+html.has-motion .page--cover.is-visible .floral-corner {
   opacity: 1;
   transform: scale(1);
+}
+
+html.has-motion .page--cover.is-visible .floral-corner--top-left { transition-delay: 0.04s; }
+html.has-motion .page--cover.is-visible .floral-corner--top-right { transition-delay: 0.12s; }
+html.has-motion .page--cover.is-visible .floral-corner--bottom-left { transition-delay: 0.2s; }
+html.has-motion .page--cover.is-visible .floral-corner--bottom-right { transition-delay: 0.28s; }
+
+/* Scroll-driven floral framing on Pages 2 & 3 (0 -> 100% tied to scroll) */
+html.has-motion .page:not(.page--cover) .floral-corner {
+  opacity: calc(0.08 + var(--p-early, 1) * 0.92);
+}
+
+html.has-motion .page:not(.page--cover) .floral-corner--top-left {
+  transform: translate3d(calc((1 - var(--p-early, 1)) * -12px), calc((1 - var(--p-early, 1)) * -10px), 0)
+             scale(calc(0.88 + var(--p-early, 1) * 0.12));
+}
+
+html.has-motion .page:not(.page--cover) .floral-corner--top-right {
+  transform: translate3d(calc((1 - var(--p-early, 1)) * 12px), calc((1 - var(--p-early, 1)) * -10px), 0)
+             scale(calc(0.88 + var(--p-early, 1) * 0.12));
+}
+
+html.has-motion .page:not(.page--cover) .floral-corner--bottom-left {
+  transform: translate3d(calc((1 - var(--p-mid, 1)) * -12px), calc((1 - var(--p-mid, 1)) * 12px), 0)
+             scale(calc(0.88 + var(--p-mid, 1) * 0.12));
+}
+
+html.has-motion .page:not(.page--cover) .floral-corner--bottom-right {
+  transform: translate3d(calc((1 - var(--p-mid, 1)) * 12px), calc((1 - var(--p-mid, 1)) * 12px), 0)
+             scale(calc(0.88 + var(--p-mid, 1) * 0.12));
 }
 
 .floral-corner__img {
@@ -498,7 +538,8 @@ html.has-motion .page.is-visible .floral-corner {
   transform-origin: top left;
 }
 
-.floral-corner--top-left .floral-corner__img {
+.page--cover .floral-corner--top-left .floral-corner__img,
+.fixed-stage .floral-corner--top-left .floral-corner__img {
   transform-origin: top left;
   animation: floralBreatheTL 10s ease-in-out infinite;
 }
@@ -511,7 +552,8 @@ html.has-motion .page.is-visible .floral-corner {
   transform-origin: top right;
 }
 
-.floral-corner--top-right .floral-corner__img {
+.page--cover .floral-corner--top-right .floral-corner__img,
+.fixed-stage .floral-corner--top-right .floral-corner__img {
   transform-origin: top right;
   animation: floralBreatheTR 11.5s ease-in-out infinite;
 }
@@ -739,10 +781,10 @@ body.is-intro-active .petals-canvas--global {
 }
 
 /* ==========================================================================
-   5-Phase Cinematic Couple-Name Reveal
+   Couple-Name Reveal: Time-choreographed on Hero, Scroll-driven on Card 1
    ========================================================================== */
-html.has-motion [data-couple-stage] .name-item,
-html.has-motion [data-couple-stage] .pair-amp {
+html.has-motion [data-couple-stage="hero"] .name-item,
+html.has-motion [data-couple-stage="hero"] .pair-amp {
   opacity: 0;
   filter: blur(8px);
   transform: scale(0.95) translateY(5px);
@@ -752,22 +794,43 @@ html.has-motion [data-couple-stage] .pair-amp {
     transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Phase 3: Staggered reveal (Couple 1 -> Couple 2) */
-html.has-motion [data-couple-stage] .couple-pair:first-of-type .name-item:first-child { transition-delay: 0s; }
-html.has-motion [data-couple-stage] .couple-pair:first-of-type .pair-amp { transition-delay: 0.14s; }
-html.has-motion [data-couple-stage] .couple-pair:first-of-type .name-item:last-child { transition-delay: 0.26s; }
-html.has-motion [data-couple-stage] .couple-pair:last-of-type .name-item:first-child { transition-delay: 0.42s; }
-html.has-motion [data-couple-stage] .couple-pair:last-of-type .pair-amp { transition-delay: 0.54s; }
-html.has-motion [data-couple-stage] .couple-pair:last-of-type .name-item:last-child { transition-delay: 0.66s; }
+html.has-motion [data-couple-stage="hero"] .couple-pair:first-of-type .name-item:first-child { transition-delay: 0s; }
+html.has-motion [data-couple-stage="hero"] .couple-pair:first-of-type .pair-amp { transition-delay: 0.14s; }
+html.has-motion [data-couple-stage="hero"] .couple-pair:first-of-type .name-item:last-child { transition-delay: 0.26s; }
+html.has-motion [data-couple-stage="hero"] .couple-pair:last-of-type .name-item:first-child { transition-delay: 0.42s; }
+html.has-motion [data-couple-stage="hero"] .couple-pair:last-of-type .pair-amp { transition-delay: 0.54s; }
+html.has-motion [data-couple-stage="hero"] .couple-pair:last-of-type .name-item:last-child { transition-delay: 0.66s; }
 
-html.has-motion [data-couple-stage].is-names-visible .name-item,
-html.has-motion [data-couple-stage].is-names-visible .pair-amp {
+html.has-motion [data-couple-stage="hero"].is-names-visible .name-item,
+html.has-motion [data-couple-stage="hero"].is-names-visible .pair-amp {
   opacity: 1;
   filter: blur(0);
   transform: scale(1) translateY(0);
 }
 
-/* Phase 4: One subtle champagne-gold foil light sweep across the settled names */
+/* Card 1 Couple Names: driven progressively by scroll position (--p-pair-1, --p-pair-2, --p-divider) */
+html.has-motion [data-couple-stage="card"] .couple-pair:first-of-type .name-item,
+html.has-motion [data-couple-stage="card"] .couple-pair:first-of-type .pair-amp {
+  opacity: var(--p-pair-1, 1);
+  filter: blur(calc((1 - var(--p-pair-1, 1)) * 7px));
+  transform: translate3d(0, calc((1 - var(--p-pair-1, 1)) * 14px), 0)
+             scale(calc(0.94 + var(--p-pair-1, 1) * 0.06));
+}
+
+html.has-motion [data-couple-stage="card"] .couple-pair:last-of-type .name-item,
+html.has-motion [data-couple-stage="card"] .couple-pair:last-of-type .pair-amp {
+  opacity: var(--p-pair-2, 1);
+  filter: blur(calc((1 - var(--p-pair-2, 1)) * 7px));
+  transform: translate3d(0, calc((1 - var(--p-pair-2, 1)) * 14px), 0)
+             scale(calc(0.94 + var(--p-pair-2, 1) * 0.06));
+}
+
+html.has-motion [data-couple-stage="card"] .cordial-heart-divider {
+  opacity: var(--p-divider, 1);
+  transform: scaleX(calc(0.35 + var(--p-divider, 1) * 0.65));
+}
+
+/* Gold foil reflection sweep once settled */
 html.has-motion [data-couple-stage].is-gold-sweep .name-item {
   background: linear-gradient(
     108deg,
@@ -798,9 +861,7 @@ html.has-motion [data-couple-stage].is-gold-sweep .couple-pair:last-of-type .nam
   }
 }
 
-/* Phase 5: Finishing — reveal decorative divider beneath/between couples */
-html.has-motion [data-couple-stage] .pairs-divider,
-html.has-motion [data-couple-stage] .cordial-heart-divider {
+html.has-motion [data-couple-stage="hero"] .pairs-divider {
   opacity: 0;
   transform: scaleX(0.35);
   transition:
@@ -808,8 +869,7 @@ html.has-motion [data-couple-stage] .cordial-heart-divider {
     transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-html.has-motion [data-couple-stage].is-finished .pairs-divider,
-html.has-motion [data-couple-stage].is-finished .cordial-heart-divider {
+html.has-motion [data-couple-stage="hero"].is-finished .pairs-divider {
   opacity: 1;
   transform: scaleX(1);
 }
@@ -1094,22 +1154,33 @@ html.has-motion [data-couple-stage].is-finished .cordial-heart-divider {
   width: 100%;
   height: 100%;
   display: block;
+  transform-origin: bottom right;
+  will-change: transform, opacity, filter;
 }
 
-html.has-motion .page .couple-photo {
+/* Page 1 Couple PNG — Signature Entrance (0.65 -> 1, blur -> sharp, upward glide) */
+html.has-motion .page--cover .couple-photo {
   opacity: 0;
-  clip-path: inset(12% 0 0 0);
-  transform: translateY(14px);
+  filter: blur(8px);
+  transform: translate3d(0, 26px, 0) scale(0.65);
   transition:
-    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.25s,
-    clip-path 1s cubic-bezier(0.22, 1, 0.36, 1) 0.25s,
-    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+    opacity 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.2s,
+    filter 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.2s,
+    transform 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
 }
 
-html.has-motion .page.is-visible .couple-photo {
+html.has-motion .page--cover.is-visible .couple-photo {
   opacity: 1;
-  clip-path: inset(0 0 0 0);
-  transform: translateY(0);
+  filter: blur(0);
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Pages 2 & 3 Couple PNG — Scroll-Driven Scrub (0.65 -> 1, blur -> sharp, upward rise) */
+html.has-motion .page:not(.page--cover) .couple-photo {
+  opacity: var(--p-mid, 1);
+  filter: blur(calc((1 - var(--p-mid, 1)) * 8px));
+  transform: translate3d(0, calc((1 - var(--p-mid, 1)) * 28px), 0)
+             scale(calc(0.65 + var(--p-mid, 1) * 0.35));
 }
 
 .couple-photo--cutout {
@@ -1126,88 +1197,120 @@ html.has-motion .page.is-visible .couple-photo {
 }
 
 /* ==========================================================================
-   Luxury Motion Choreography (JS-Safe via html.has-motion)
+   Scroll-Driven Choreography (Page 1 Arrival + Pages 2–4+ Scrubbed --p)
    ========================================================================== */
-html.has-motion .reveal {
+
+/* Page 1 (Cover) arrival choreography */
+html.has-motion .page--cover .reveal {
   opacity: 0;
   transform: translateY(12px);
   transition:
     opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.8s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-html.has-motion .page.is-visible .reveal {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-html.has-motion .page.is-visible .reveal:nth-child(2) { transition-delay: 0.08s; }
-html.has-motion .page.is-visible .reveal:nth-child(3) { transition-delay: 0.16s; }
-html.has-motion .page.is-visible .reveal:nth-child(4) { transition-delay: 0.24s; }
-html.has-motion .page.is-visible .reveal:nth-child(5) { transition-delay: 0.32s; }
-html.has-motion .page.is-visible .reveal:nth-child(6) { transition-delay: 0.4s; }
-html.has-motion .page.is-visible .reveal:nth-child(7) { transition-delay: 0.48s; }
-
-/* Blur-to-sharp section headings */
-html.has-motion [data-anim="blur-up"] {
-  opacity: 0;
-  filter: blur(5px);
-  transform: translateY(10px);
-  transition:
-    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.8s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-html.has-motion .page.is-visible [data-anim="blur-up"],
-html.has-motion [data-anim="blur-up"].is-anim-visible {
+html.has-motion .page--cover.is-visible .reveal {
   opacity: 1;
-  filter: blur(0);
   transform: translateY(0);
 }
 
-/* Small labels: gentle fade and slight upward movement */
-html.has-motion [data-anim="label-up"] {
+html.has-motion .page--cover .crest {
   opacity: 0;
-  transform: translateY(7px);
+  transform: scale(0.9);
+  transition: opacity 0.8s ease, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.has-motion .page--cover.is-visible .crest {
+  opacity: 1;
+  transform: scale(1);
+}
+
+html.has-motion .page--cover [data-anim="label-up"] {
+  opacity: 0;
+  transform: translateY(8px);
   transition:
     opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.08s,
     transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
 }
 
-html.has-motion .page.is-visible [data-anim="label-up"],
-html.has-motion [data-anim="label-up"].is-anim-visible {
+html.has-motion .page--cover.is-visible [data-anim="label-up"] {
   opacity: 1;
   transform: translateY(0);
-}
-
-/* Wedding date highlight */
-[data-anim="date-gold"] {
-  position: relative;
-}
-
-html.has-motion [data-anim="date-gold"] {
-  opacity: 0;
-  transform: translateY(10px);
-  transition:
-    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.16s,
-    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.16s;
-}
-
-html.has-motion .page--cover [data-anim="date-gold"] {
-  transition-delay: 1.45s;
 }
 
 html.has-motion .page--cover .scroll-cue[data-anim="label-up"] {
   transition-delay: 1.75s;
 }
 
-html.has-motion .page.is-visible [data-anim="date-gold"],
-html.has-motion [data-anim="date-gold"].is-anim-visible {
+html.has-motion .page--cover [data-anim="date-gold"] {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1) 1.45s,
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) 1.45s;
+}
+
+html.has-motion .page--cover.is-visible [data-anim="date-gold"] {
   opacity: 1;
   transform: translateY(0);
-  animation: goldDatePulse 2.4s ease 0.55s 1;
+  animation: goldDatePulse 2.4s ease 1.9s 1;
+}
+
+html.has-motion .page--cover [data-anim="lines"] .lead-line {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--line-i, 0) * 120ms + 180ms);
+}
+
+html.has-motion .page--cover.is-visible [data-anim="lines"] .lead-line {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Scroll-driven Pages 2, 3 & Page 4+ Cards (purely tied to --p progress) */
+html.has-motion .page:not(.page--cover) .crest {
+  opacity: var(--p-early, 1);
+  transform: scale(calc(0.86 + var(--p-early, 1) * 0.14))
+             translate3d(0, calc((1 - var(--p-early, 1)) * 10px), 0);
+}
+
+html.has-motion .page:not(.page--cover) .crest-divider,
+html.has-motion .page:not(.page--cover) .diamond-flourish,
+html.has-motion .invite-card .card-ornament,
+html.has-motion .invite-card .closing-rule {
+  opacity: var(--p-early, 1);
+  transform: scaleX(calc(0.45 + var(--p-early, 1) * 0.55));
+}
+
+html.has-motion .page:not(.page--cover) [data-anim="blur-up"],
+html.has-motion .invite-card [data-anim="blur-up"] {
+  opacity: var(--p-early, 1);
+  filter: blur(calc((1 - var(--p-early, 1)) * 5px));
+  transform: translate3d(0, calc((1 - var(--p-early, 1)) * 18px), 0);
+}
+
+html.has-motion .page:not(.page--cover) [data-anim="label-up"],
+html.has-motion .invite-card [data-anim="label-up"] {
+  opacity: var(--p-late, 1);
+  transform: translate3d(0, calc((1 - var(--p-late, 1)) * 12px), 0);
+}
+
+[data-anim="date-gold"] {
+  position: relative;
+}
+
+html.has-motion .page:not(.page--cover) [data-anim="date-gold"],
+html.has-motion .invite-card [data-anim="date-gold"] {
+  opacity: var(--p-mid, 1);
+  transform: translate3d(0, calc((1 - var(--p-mid, 1)) * 16px), 0);
+}
+
+html.has-motion .page:not(.page--cover).is-settled [data-anim="date-gold"],
+html.has-motion .invite-card.is-settled [data-anim="date-gold"] {
+  animation: goldDatePulse 2.2s ease 1;
 }
 
 @keyframes goldDatePulse {
@@ -1237,43 +1340,25 @@ html.has-motion [data-anim="date-gold"].is-anim-visible {
   transform-origin: center;
 }
 
-html.has-motion [data-anim="venue-underline"] {
-  opacity: 0;
-  transform: translateY(8px);
-  transition:
-    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.1s,
-    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
+html.has-motion .page:not(.page--cover) [data-anim="venue-underline"],
+html.has-motion .invite-card [data-anim="venue-underline"] {
+  opacity: var(--p-mid, 1);
+  transform: translate3d(0, calc((1 - var(--p-mid, 1)) * 14px), 0);
 }
 
-html.has-motion [data-anim="venue-underline"]::after {
-  transform: scaleX(0);
-  transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.35s;
+html.has-motion .page:not(.page--cover) [data-anim="venue-underline"]::after,
+html.has-motion .invite-card [data-anim="venue-underline"]::after {
+  transform: scaleX(var(--p-late, 1));
 }
 
-html.has-motion .page.is-visible [data-anim="venue-underline"],
-html.has-motion [data-anim="venue-underline"].is-anim-visible {
-  opacity: 1;
-  transform: translateY(0);
+/* Highlight time reveal tied to scroll + gold sweep once settled */
+html.has-motion .page:not(.page--cover) [data-anim="shimmer-word"] {
+  opacity: var(--p-mid, 1);
+  transform: translate3d(0, calc((1 - var(--p-mid, 1)) * 16px), 0)
+             scale(calc(0.94 + var(--p-mid, 1) * 0.06));
 }
 
-html.has-motion .page.is-visible [data-anim="venue-underline"]::after,
-html.has-motion [data-anim="venue-underline"].is-anim-visible::after {
-  transform: scaleX(1);
-}
-
-/* Subtle champagne-gold text sweep for key highlight */
-html.has-motion [data-anim="shimmer-word"] {
-  opacity: 0;
-  transform: translateY(10px);
-  transition:
-    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.18s,
-    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
-}
-
-html.has-motion .page.is-visible [data-anim="shimmer-word"],
-html.has-motion [data-anim="shimmer-word"].is-anim-visible {
-  opacity: 1;
-  transform: translateY(0);
+html.has-motion .page:not(.page--cover).is-settled [data-anim="shimmer-word"] {
   background: linear-gradient(
     110deg,
     var(--burgundy) 0%,
@@ -1287,7 +1372,7 @@ html.has-motion [data-anim="shimmer-word"].is-anim-visible {
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: textGoldSweep 2.4s ease 0.45s 1 forwards;
+  animation: textGoldSweep 2s ease 1 forwards;
 }
 
 @keyframes textGoldSweep {
@@ -1299,49 +1384,80 @@ html.has-motion [data-anim="shimmer-word"].is-anim-visible {
   }
 }
 
-/* Staggered line reveal for editorial paragraphs */
+/* Staggered line reveal driven by scroll progress */
 .line-item {
   display: block;
 }
 
-html.has-motion [data-anim="lines"] .lead-line,
-html.has-motion [data-anim="lines"] .line-item {
-  opacity: 0;
-  transform: translateY(8px);
-  transition:
-    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
-  transition-delay: calc(var(--line-i, 0) * 110ms + 120ms);
+html.has-motion .page:not(.page--cover) [data-anim="lines"] .line-item,
+html.has-motion .invite-card [data-anim="lines"] .line-item,
+html.has-motion .invite-card [data-anim="lines"] {
+  --line-p: clamp(0, calc((var(--p, 1) - 0.25 - var(--line-i, 0) * 0.12) / 0.42), 1);
 }
 
-html.has-motion .page.is-visible [data-anim="lines"] .lead-line,
-html.has-motion .page.is-visible [data-anim="lines"] .line-item,
-html.has-motion [data-anim="lines"].is-anim-visible .lead-line,
-html.has-motion [data-anim="lines"].is-anim-visible .line-item {
-  opacity: 1;
-  transform: translateY(0);
+html.has-motion .page:not(.page--cover) [data-anim="lines"] .line-item,
+html.has-motion .invite-card [data-anim="lines"] .line-item {
+  opacity: var(--line-p, 1);
+  transform: translate3d(0, calc((1 - var(--line-p, 1)) * 12px), 0);
 }
 
-/* Reverent pure fade for Arabic verses (zero movement or splitting) */
+/* Single-line paragraphs inside data-anim="lines" (like short captions / sublabel) */
+html.has-motion .page:not(.page--cover) [data-anim="lines"]:not(:has(.line-item)),
+html.has-motion .invite-card [data-anim="lines"]:not(:has(.line-item)) {
+  opacity: var(--p-late, 1);
+  transform: translate3d(0, calc((1 - var(--p-late, 1)) * 10px), 0);
+}
+
+/* Reverent pure opacity fade for Arabic verses (no movement or splitting) */
 html.has-motion [data-anim="arabic-fade"] {
-  opacity: 0;
-  transition: opacity 1.1s ease 0.12s;
+  opacity: var(--p-mid, 1);
 }
 
-html.has-motion [data-anim="arabic-fade"].is-anim-visible {
-  opacity: 1;
+html.has-motion .note-quote-mark {
+  opacity: var(--p-early, 1);
+  transform: scale(calc(0.8 + var(--p-early, 1) * 0.2));
 }
 
-/* Crest entrance */
-html.has-motion .page .crest {
-  opacity: 0;
-  transform: scale(0.92);
-  transition: opacity 0.8s ease, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+/* Scroll-driven interactive containers & buttons (translate keeps hover/active transform clean) */
+html.has-motion .map-frame,
+html.has-motion .scratch-box {
+  opacity: var(--p-mid, 1);
+  filter: blur(calc((1 - var(--p-mid, 1)) * 4px));
+  transform: translate3d(0, calc((1 - var(--p-mid, 1)) * 16px), 0)
+             scale(calc(0.95 + var(--p-mid, 1) * 0.05));
 }
 
-html.has-motion .page.is-visible .crest {
-  opacity: 1;
-  transform: scale(1);
+html.has-motion .page:not(.page--cover) .maps-link,
+html.has-motion .page:not(.page--cover) .maps-cta,
+html.has-motion .find-us-actions .btn-burgundy,
+html.has-motion .find-us-actions .btn-outline,
+html.has-motion .btn-closing-share {
+  opacity: var(--p-late, 1);
+  translate: 0 calc((1 - var(--p-late, 1)) * 12px);
+}
+
+html.has-motion .maps-link svg,
+html.has-motion .maps-cta svg,
+html.has-motion .btn-burgundy svg,
+html.has-motion .btn-outline svg,
+html.has-motion .btn-closing-share svg {
+  transition: transform 0.25s ease;
+}
+
+.maps-link:hover svg,
+.maps-cta:hover svg,
+.btn-burgundy:hover svg,
+.btn-outline:hover svg,
+.btn-closing-share:hover svg {
+  transform: scale(1.1);
+}
+
+.maps-link:active,
+.maps-cta:active,
+.btn-burgundy:active,
+.btn-outline:active,
+.btn-closing-share:active {
+  transform: translateY(0) scale(0.98);
 }
 
 /* ==========================================================================
@@ -1398,6 +1514,18 @@ html.has-motion .page.is-visible .crest {
   html.has-motion [data-anim="lines"] .line-item,
   html.has-motion [data-anim="arabic-fade"],
   html.has-motion .page .crest,
+  html.has-motion .crest-divider,
+  html.has-motion .diamond-flourish,
+  html.has-motion .card-ornament,
+  html.has-motion .closing-rule,
+  html.has-motion .note-quote-mark,
+  html.has-motion .map-frame,
+  html.has-motion .scratch-box,
+  html.has-motion .page:not(.page--cover) .maps-link,
+  html.has-motion .page:not(.page--cover) .maps-cta,
+  html.has-motion .find-us-actions .btn-burgundy,
+  html.has-motion .find-us-actions .btn-outline,
+  html.has-motion .btn-closing-share,
   html.has-motion .page .floral-corner,
   html.has-motion .page .couple-photo,
   html.has-motion .countdown-tile,
@@ -1405,6 +1533,7 @@ html.has-motion .page.is-visible .crest {
     opacity: 1;
     filter: none;
     clip-path: none;
+    translate: none;
     transform: none;
     transition: none;
     animation: none;
@@ -1946,14 +2075,8 @@ html.has-motion .page.is-visible .crest {
 }
 
 html.has-motion .wax-seal {
-  opacity: 0;
-  transform: scale(1.16);
-  transition: opacity 0.75s ease 0.12s, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
-}
-
-html.has-motion .invite-card.is-visible .wax-seal {
-  opacity: 1;
-  transform: scale(1);
+  opacity: var(--p-early, 1);
+  transform: scale(calc(1.22 - var(--p-early, 1) * 0.22));
 }
 
 .closing-names {
@@ -2079,36 +2202,38 @@ html.has-motion .invite-card.is-visible .wax-seal {
   color: rgba(243, 223, 194, 0.52);
 }
 
-/* Card Entrance Reveal & Staggered Countdown Tiles */
+/* Scroll-Driven Card Entrance & Staggered Countdown Tiles */
 html.has-motion .reveal-card {
-  opacity: 0;
-  transform: translateY(18px) scale(0.975);
-  transition:
-    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: calc(0.22 + var(--p-early, 1) * 0.78);
+  transform: translate3d(0, calc((1 - var(--p-early, 1)) * 26px), 0)
+             scale(calc(0.95 + var(--p-early, 1) * 0.05));
 }
 
-html.has-motion .reveal-card.is-visible {
-  opacity: 1;
-  transform: translateY(0) scale(1);
+html.has-motion .invite-card--find-us.reveal-card {
+  filter: blur(calc((1 - var(--p-early, 1)) * 3.5px));
 }
 
 html.has-motion .countdown-tile {
-  opacity: 0;
-  transform: translateY(12px) scale(0.96);
-  transition:
-    opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  --tile-p: 1;
+  opacity: var(--tile-p);
+  transform: translate3d(0, calc((1 - var(--tile-p)) * 18px), 0)
+             scale(calc(0.9 + var(--tile-p) * 0.1));
 }
 
-html.has-motion .countdown-tile:nth-child(1) { transition-delay: 0.1s; }
-html.has-motion .countdown-tile:nth-child(2) { transition-delay: 0.18s; }
-html.has-motion .countdown-tile:nth-child(3) { transition-delay: 0.26s; }
-html.has-motion .countdown-tile:nth-child(4) { transition-delay: 0.34s; }
+html.has-motion .countdown-tile:nth-child(1) {
+  --tile-p: clamp(0, calc((var(--p, 1) - 0.14) / 0.36), 1);
+}
 
-html.has-motion .invite-card.is-visible .countdown-tile {
-  opacity: 1;
-  transform: translateY(0) scale(1);
+html.has-motion .countdown-tile:nth-child(2) {
+  --tile-p: clamp(0, calc((var(--p, 1) - 0.23) / 0.36), 1);
+}
+
+html.has-motion .countdown-tile:nth-child(3) {
+  --tile-p: clamp(0, calc((var(--p, 1) - 0.32) / 0.36), 1);
+}
+
+html.has-motion .countdown-tile:nth-child(4) {
+  --tile-p: clamp(0, calc((var(--p, 1) - 0.41) / 0.36), 1);
 }
 
 .countdown-tile__value.is-ticking {
