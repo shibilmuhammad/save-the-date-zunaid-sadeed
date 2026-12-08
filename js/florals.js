@@ -118,18 +118,29 @@
     `;
   }
 
-  function buildFloralCornersMarkup(defaultAsset, cornerAssets, corners) {
+  const CORNER_DIMENSIONS = {
+    "top-left": { width: 396, height: 359 },
+    "top-right": { width: 343, height: 346 },
+    "bottom-left": { width: 274, height: 376 },
+    "bottom-right": { width: 285, height: 392 },
+  };
+
+  function buildFloralCornersMarkup(defaultAsset, cornerAssets, corners, isLazy) {
+    const loadingAttr = isLazy ? "lazy" : "eager";
     return corners
       .map((corner) => {
         const src = (cornerAssets && cornerAssets[corner]) || defaultAsset;
         const encodedSrc = encodeURI(src);
+        const dims = CORNER_DIMENSIONS[corner] || { width: 360, height: 360 };
         return `
           <div class="floral-corner floral-corner--${corner}" aria-hidden="true">
             <img
               class="floral-corner__img"
               src="${encodedSrc}"
+              width="${dims.width}"
+              height="${dims.height}"
               alt=""
-              loading="eager"
+              loading="${loadingAttr}"
               decoding="async"
             />
           </div>
@@ -150,19 +161,20 @@
     });
 
     const floralsCfg = (typeof WEDDING_CONFIG !== "undefined" && WEDDING_CONFIG.florals) || {};
-    const defaultAsset =
-      floralsCfg.asset || "assets/photos/Crimson Floral Corner Frame with Golden Sprigs.png";
+    const defaultAsset = floralsCfg.asset || "assets/media/florals/top-left.webp";
     const cornerAssets = floralsCfg.cornerAssets || {};
     const defaultCorners = Array.isArray(floralsCfg.corners)
       ? floralsCfg.corners
       : ["top-left", "top-right", "bottom-left", "bottom-right"];
 
     document.querySelectorAll("[data-florals]").forEach((el) => {
+      const role = el.getAttribute("data-florals") || "cover";
       const customCorners = el.getAttribute("data-floral-corners");
       const corners = customCorners
         ? customCorners.split(",").map((c) => c.trim()).filter(Boolean)
         : defaultCorners;
-      el.innerHTML = buildFloralCornersMarkup(defaultAsset, cornerAssets, corners);
+      const isLazy = role !== "cover";
+      el.innerHTML = buildFloralCornersMarkup(defaultAsset, cornerAssets, corners, isLazy);
     });
   }
 

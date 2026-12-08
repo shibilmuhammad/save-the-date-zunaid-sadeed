@@ -177,10 +177,8 @@ body.is-intro-active .scroll-wrapper {
   transform: translateX(-50%);
   z-index: 2;
   overflow: hidden;
-  background: rgba(36, 5, 8, 0.78);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(226, 188, 120, 0.75);
+  background: rgba(34, 5, 8, 0.88);
+  border: 1px solid rgba(226, 188, 120, 0.78);
   color: #faeed8;
   border-radius: 999px;
   padding: 11px 22px;
@@ -238,20 +236,13 @@ body.is-intro-active .scroll-wrapper {
 }
 
 @keyframes ctaFloatGlow {
-
   0%,
   100% {
-    transform: translateX(-50%) translateY(0);
-    box-shadow:
-      0 8px 24px rgba(0, 0, 0, 0.48),
-      0 0 16px rgba(212, 168, 92, 0.24);
+    transform: translate3d(-50%, 0, 0);
   }
 
   50% {
-    transform: translateX(-50%) translateY(-4px);
-    box-shadow:
-      0 12px 28px rgba(0, 0, 0, 0.56),
-      0 0 24px rgba(226, 188, 120, 0.46);
+    transform: translate3d(-50%, -4px, 0);
   }
 }
 
@@ -283,10 +274,8 @@ body.is-intro-active .scroll-wrapper {
 
 .intro-overlay__btn {
   appearance: none;
-  background: rgba(34, 6, 9, 0.65);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(210, 177, 116, 0.48);
+  background: rgba(34, 6, 9, 0.84);
+  border: 1px solid rgba(210, 177, 116, 0.5);
   color: #f6e7cf;
   border-radius: 999px;
   padding: 7px 14px;
@@ -477,7 +466,6 @@ html.has-motion .page:not(.page--cover) .arch-path {
   position: absolute;
   overflow: hidden;
   pointer-events: none;
-  will-change: transform, opacity;
 }
 
 html.has-motion .page--cover .floral-corner {
@@ -812,7 +800,8 @@ html.has-motion [data-couple-stage="hero"].is-names-visible .pair-amp {
 html.has-motion [data-couple-stage="card"] .couple-pair:first-of-type .name-item,
 html.has-motion [data-couple-stage="card"] .couple-pair:first-of-type .pair-amp {
   opacity: var(--p-pair-1, 1);
-  filter: blur(calc((1 - var(--p-pair-1, 1)) * 7px));
+  filter: blur(5px);
+  transition: filter 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   transform: translate3d(0, calc((1 - var(--p-pair-1, 1)) * 14px), 0)
              scale(calc(0.94 + var(--p-pair-1, 1) * 0.06));
 }
@@ -820,9 +809,15 @@ html.has-motion [data-couple-stage="card"] .couple-pair:first-of-type .pair-amp 
 html.has-motion [data-couple-stage="card"] .couple-pair:last-of-type .name-item,
 html.has-motion [data-couple-stage="card"] .couple-pair:last-of-type .pair-amp {
   opacity: var(--p-pair-2, 1);
-  filter: blur(calc((1 - var(--p-pair-2, 1)) * 7px));
+  filter: blur(5px);
+  transition: filter 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.14s;
   transform: translate3d(0, calc((1 - var(--p-pair-2, 1)) * 14px), 0)
              scale(calc(0.94 + var(--p-pair-2, 1) * 0.06));
+}
+
+html.has-motion .invite-card.is-sharp [data-couple-stage="card"] .name-item,
+html.has-motion .invite-card.is-sharp [data-couple-stage="card"] .pair-amp {
+  filter: blur(0);
 }
 
 html.has-motion [data-couple-stage="card"] .cordial-heart-divider {
@@ -1155,7 +1150,6 @@ html.has-motion [data-couple-stage="hero"].is-finished .pairs-divider {
   height: 100%;
   display: block;
   transform-origin: bottom right;
-  will-change: transform, opacity, filter;
 }
 
 /* Page 1 Couple PNG — Signature Entrance (0.65 -> 1, blur -> sharp, upward glide) */
@@ -1175,12 +1169,17 @@ html.has-motion .page--cover.is-visible .couple-photo {
   transform: translate3d(0, 0, 0) scale(1);
 }
 
-/* Pages 2 & 3 Couple PNG — Scroll-Driven Scrub (0.65 -> 1, blur -> sharp, upward rise) */
+/* Pages 2 & 3 Couple PNG — Scroll-Driven Scrub (0.65 -> 1, stepped sharp, upward rise) */
 html.has-motion .page:not(.page--cover) .couple-photo {
   opacity: var(--p-mid, 1);
-  filter: blur(calc((1 - var(--p-mid, 1)) * 8px));
+  filter: blur(6px);
+  transition: filter 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   transform: translate3d(0, calc((1 - var(--p-mid, 1)) * 28px), 0)
              scale(calc(0.65 + var(--p-mid, 1) * 0.35));
+}
+
+html.has-motion .page:not(.page--cover).is-sharp .couple-photo {
+  filter: blur(0);
 }
 
 .couple-photo--cutout {
@@ -1288,8 +1287,14 @@ html.has-motion .invite-card .closing-rule {
 html.has-motion .page:not(.page--cover) [data-anim="blur-up"],
 html.has-motion .invite-card [data-anim="blur-up"] {
   opacity: var(--p-early, 1);
-  filter: blur(calc((1 - var(--p-early, 1)) * 5px));
+  filter: blur(4px);
+  transition: filter 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   transform: translate3d(0, calc((1 - var(--p-early, 1)) * 18px), 0);
+}
+
+html.has-motion .page:not(.page--cover).is-sharp [data-anim="blur-up"],
+html.has-motion .invite-card.is-sharp [data-anim="blur-up"] {
+  filter: blur(0);
 }
 
 html.has-motion .page:not(.page--cover) [data-anim="label-up"],
@@ -1422,9 +1427,15 @@ html.has-motion .note-quote-mark {
 html.has-motion .map-frame,
 html.has-motion .scratch-box {
   opacity: var(--p-mid, 1);
-  filter: blur(calc((1 - var(--p-mid, 1)) * 4px));
+  filter: blur(3.5px);
+  transition: filter 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   transform: translate3d(0, calc((1 - var(--p-mid, 1)) * 16px), 0)
              scale(calc(0.95 + var(--p-mid, 1) * 0.05));
+}
+
+html.has-motion .invite-card.is-sharp .map-frame,
+html.has-motion .invite-card.is-sharp .scratch-box {
+  filter: blur(0);
 }
 
 html.has-motion .page:not(.page--cover) .maps-link,
@@ -1529,6 +1540,7 @@ html.has-motion .btn-closing-share svg {
   html.has-motion .page .floral-corner,
   html.has-motion .page .couple-photo,
   html.has-motion .countdown-tile,
+  html.has-motion .contact-row,
   html.has-motion .wax-seal {
     opacity: 1;
     filter: none;
@@ -1587,6 +1599,11 @@ html.has-motion .btn-closing-share svg {
   border: 1px solid rgba(194, 155, 89, 0.65);
   box-shadow: 0 12px 30px rgba(42, 6, 9, 0.22);
   padding: 6px;
+}
+
+.invite-card:not(#card-cordial) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
 }
 
 .invite-card__inner {
@@ -2027,7 +2044,108 @@ html.has-motion .btn-closing-share svg {
   outline: none;
 }
 
-/* Card 7: Dark Burgundy Closing Wax-Seal Card */
+/* Card 7: Contact Card */
+.contact-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.contact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(255, 250, 245, 0.72);
+  border: 1px solid rgba(194, 155, 89, 0.35);
+  box-shadow: 0 3px 12px rgba(48, 8, 12, 0.05);
+  text-align: left;
+}
+
+html.has-motion .contact-row {
+  --row-p: 1;
+  opacity: var(--row-p);
+  transform: translate3d(0, calc((1 - var(--row-p)) * 14px), 0);
+}
+
+html.has-motion .contact-row:nth-child(1) {
+  --row-p: clamp(0, calc((var(--p, 1) - 0.16) / 0.38), 1);
+}
+
+html.has-motion .contact-row:nth-child(2) {
+  --row-p: clamp(0, calc((var(--p, 1) - 0.28) / 0.38), 1);
+}
+
+html.has-motion .contact-row:nth-child(3) {
+  --row-p: clamp(0, calc((var(--p, 1) - 0.40) / 0.38), 1);
+}
+
+.contact-row__info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.contact-row__value {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(1.06rem, 3.8vw, 1.24rem);
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.contact-row__sub {
+  font-family: var(--font-display);
+  font-size: 0.52rem;
+  letter-spacing: 0.14em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+}
+
+.contact-btn {
+  flex-shrink: 0;
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 0.58rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 9px 14px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  transition: transform 0.2s ease, background-color 0.25s ease, filter 0.2s ease;
+}
+
+.contact-btn--burgundy {
+  background: linear-gradient(180deg, #75131b 0%, #580b11 100%);
+  color: #fbf2e8;
+}
+
+.contact-btn--gold {
+  background: linear-gradient(180deg, #b89149 0%, #9b7432 100%);
+  color: #fffaf0;
+}
+
+.contact-btn:hover,
+.contact-btn:focus-visible {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  outline: none;
+}
+
+.contact-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Card 8: Dark Burgundy Closing Wax-Seal Card */
 .invite-card--closing {
   background: linear-gradient(180deg, #4b0b10 0%, #32060a 100%);
   border-color: rgba(210, 177, 116, 0.45);
@@ -2210,7 +2328,12 @@ html.has-motion .reveal-card {
 }
 
 html.has-motion .invite-card--find-us.reveal-card {
-  filter: blur(calc((1 - var(--p-early, 1)) * 3.5px));
+  filter: blur(3px);
+  transition: filter 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.has-motion .invite-card--find-us.reveal-card.is-sharp {
+  filter: blur(0);
 }
 
 html.has-motion .countdown-tile {

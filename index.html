@@ -21,15 +21,25 @@
   <meta name="twitter:description" content="Wednesday, 23 December 2026 at 11:00 AM · Zara Convention Centre, Ganjimata, Kaikamba" />
   <meta name="twitter:image" content="assets/og-preview.jpg" />
 
-  <!-- Google Fonts matching reference editorial serif & calligraphic typography -->
+  <link rel="preload" as="image" href="assets/media/envelope-cover.webp" fetchpriority="high" />
+
+  <!-- Non-blocking Google Fonts matching reference editorial serif & calligraphic typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
+    rel="preload"
+    as="style"
     href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&display=swap"
-    rel="stylesheet"
+    onload="this.onload=null;this.rel='stylesheet'"
   />
+  <noscript>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&display=swap"
+      rel="stylesheet"
+    />
+  </noscript>
 
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.min.css" />
 </head>
 <body class="is-intro-active">
   <div id="root">
@@ -38,9 +48,10 @@
       <video
         class="intro-overlay__video"
         data-intro-video
+        poster="assets/media/envelope-cover.webp"
         muted
         playsinline
-        preload="auto"
+        preload="none"
       ></video>
 
       <div
@@ -53,8 +64,12 @@
         <img
           class="intro-cover__img"
           data-intro-poster
-          src="assets/photos/Luxurious%20Burgundy%20Wedding%20Invitation%20Envelope.png"
-          alt="Burgundy wedding invitation envelope with Z and S wax seal"
+          src="assets/media/envelope-cover.webp"
+          width="720"
+          height="1280"
+          fetchpriority="high"
+          decoding="sync"
+          alt="Burgundy wedding invitation envelope with gold ring wax seal"
         />
         <span class="intro-cover__seal-pulse" aria-hidden="true"></span>
         <span class="intro-cover__cta">
@@ -86,7 +101,7 @@
       </div>
     </div>
 
-    <audio data-bg-audio preload="auto" loop></audio>
+    <audio data-bg-audio preload="none" loop></audio>
 
     <button
       type="button"
@@ -508,8 +523,9 @@
             <div class="map-frame">
               <iframe
                 class="map-frame__iframe"
+                data-lazy-iframe
                 data-bind-src="venue.mapsEmbedUrl"
-                src="https://www.google.com/maps?q=Zara+Convention+Centre,+Ganjimata,+Kaikamba&output=embed"
+                data-src="https://www.google.com/maps?q=Zara+Convention+Centre,+Ganjimata,+Kaikamba&output=embed"
                 title="Map to Zara Convention Centre, Ganjimata, Kaikamba"
                 loading="lazy"
                 referrerpolicy="no-referrer-when-downgrade"
@@ -556,7 +572,53 @@
           </div>
         </article>
 
-        <!-- Card 7: Closing Dark Burgundy Wax-Seal Card -->
+        <!-- Card 7: Contact -->
+        <article class="invite-card invite-card--contact reveal-card" id="card-contact">
+          <div class="invite-card__inner">
+            <div class="card-ornament" aria-hidden="true">
+              <span class="card-ornament__line"></span>
+              <span class="card-ornament__diamond"></span>
+              <span class="card-ornament__line"></span>
+            </div>
+
+            <h2 class="card-heading" data-anim="blur-up" data-bind="cards.contact.heading">
+              CONTACT
+            </h2>
+
+            <div class="contact-list" data-contact-list>
+              <div class="contact-row">
+                <div class="contact-row__info">
+                  <span class="contact-row__value">+91 96864 84511</span>
+                  <span class="contact-row__sub">FOR ANY ENQUIRIES</span>
+                </div>
+                <a class="contact-btn contact-btn--burgundy" href="tel:+919686484511">CALL &#8594;</a>
+              </div>
+
+              <div class="contact-row">
+                <div class="contact-row__info">
+                  <span class="contact-row__value">+91 70222 60437</span>
+                  <span class="contact-row__sub">FOR ANY ENQUIRIES</span>
+                </div>
+                <a class="contact-btn contact-btn--burgundy" href="tel:+917022260437">CALL &#8594;</a>
+              </div>
+
+              <div class="contact-row">
+                <div class="contact-row__info">
+                  <span class="contact-row__value">WhatsApp</span>
+                  <span class="contact-row__sub">SEND YOUR WISHES &amp; DUAS</span>
+                </div>
+                <a
+                  class="contact-btn contact-btn--gold"
+                  href="https://wa.me/919686484511"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >MESSAGE &#8594;</a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 8: Closing Dark Burgundy Wax-Seal Card -->
         <article class="invite-card invite-card--closing reveal-card" id="card-closing">
           <div class="invite-card__inner invite-card__inner--closing">
             <div class="wax-seal" aria-hidden="true">
@@ -617,8 +679,7 @@
     </main>
   </div>
 
-  <script src="js/config.js"></script>
-  <script src="js/florals.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/bundle.min.js" defer></script>
 </body>
 </html>

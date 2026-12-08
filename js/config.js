@@ -9,15 +9,15 @@ const WEDDING_CONFIG = {
 
   introVideo: {
     enabled: true,
-    posterSrc: "assets/photos/Luxurious Burgundy Wedding Invitation Envelope.png",
-    src: "assets/photos/Double_wedding_invitation_video_…_31b41b6d_1080p.mp4",
+    posterSrc: "assets/media/envelope-cover.webp",
+    src: "assets/media/opening-reveal.mp4",
     openLabel: "Tap to Open Invitation",
     fadeBeforeEndSeconds: 1.15,
   },
 
   audio: {
     enabled: true,
-    src: "assets/photos/audio/kudmayi-film-version-8k-video-rocky-aur-rani-kii-prem-kahaani-ranveer-alia-sha_oPZlAkct.mp3",
+    src: "assets/media/background-music.mp3",
     loop: true,
   },
 
@@ -71,12 +71,12 @@ const WEDDING_CONFIG = {
    * lightweight GPU rendering without stretching or re-decoding oversized textures.
    */
   florals: {
-    asset: "assets/photos/Crimson Floral Corner Frame with Golden Sprigs.png",
+    asset: "assets/media/florals/top-left.webp",
     cornerAssets: {
-      "top-left": "assets/photos/florals/top-left.png",
-      "top-right": "assets/photos/florals/top-right.png",
-      "bottom-left": "assets/photos/florals/bottom-left.png",
-      "bottom-right": "assets/photos/florals/bottom-right.png",
+      "top-left": "assets/media/florals/top-left.webp",
+      "top-right": "assets/media/florals/top-right.webp",
+      "bottom-left": "assets/media/florals/bottom-left.webp",
+      "bottom-right": "assets/media/florals/bottom-right.webp",
     },
     corners: ["top-left", "top-right", "bottom-left", "bottom-right"],
   },
@@ -92,19 +92,19 @@ const WEDDING_CONFIG = {
   photos: {
     mode: "cutout", // "cutout" | "framed"
     page1: {
-      src: "assets/photos/South Asian Wedding Couple in Maroon and Black.png",
+      src: "assets/media/couple-cutout.webp",
       alt: "Wedding couple illustration",
       placeholderLabel: "Couple Photo 1",
       placeholderHint: "Add image in config.js",
     },
     page2: {
-      src: "assets/photos/South Asian Wedding Couple in Maroon and Black.png",
+      src: "assets/media/couple-cutout.webp",
       alt: "Wedding couple illustration",
       placeholderLabel: "Couple Photo 2",
       placeholderHint: "Add image in config.js",
     },
     page3: {
-      src: "assets/photos/South Asian Wedding Couple in Maroon and Black.png",
+      src: "assets/media/couple-cutout.webp",
       alt: "Wedding couple illustration",
       placeholderLabel: "Couple Photo 3",
       placeholderHint: "Add image in config.js",
@@ -147,6 +147,27 @@ const WEDDING_CONFIG = {
       openMapLabel: "Open in Maps",
       directionsLabel: "DIRECTIONS →",
       calendarLabel: "ADD TO CALENDAR",
+    },
+    contact: {
+      heading: "CONTACT",
+      phones: [
+        {
+          display: "+91 96864 84511",
+          tel: "+919686484511",
+          subtitle: "FOR ANY ENQUIRIES",
+        },
+        {
+          display: "+91 70222 60437",
+          tel: "+917022260437",
+          subtitle: "FOR ANY ENQUIRIES",
+        },
+      ],
+      whatsapp: {
+        title: "WhatsApp",
+        subtitle: "SEND YOUR WISHES & DUAS",
+        number: "919686484511",
+        buttonLabel: "MESSAGE →",
+      },
     },
     closing: {
       duaHeading: "A DUA FOR THE NEWLYWEDS",

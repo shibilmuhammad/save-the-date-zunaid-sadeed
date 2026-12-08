@@ -41,7 +41,11 @@
     document.querySelectorAll("[data-bind-src]").forEach((el) => {
       const value = getNestedValue(enrichedConfig, el.getAttribute("data-bind-src"));
       if (typeof value === "string" && value.trim()) {
-        el.setAttribute("src", value);
+        if (el.hasAttribute("data-lazy-iframe")) {
+          el.setAttribute("data-src", value);
+        } else {
+          el.setAttribute("src", value);
+        }
       }
     });
 
@@ -113,6 +117,73 @@
         });
       }
     });
+
+    const contactList = document.querySelector("[data-contact-list]");
+    const contactCfg = config.cards && config.cards.contact;
+    if (contactList && contactCfg) {
+      contactList.innerHTML = "";
+
+      if (Array.isArray(contactCfg.phones)) {
+        contactCfg.phones.forEach((phone) => {
+          const row = document.createElement("div");
+          row.className = "contact-row";
+
+          const info = document.createElement("div");
+          info.className = "contact-row__info";
+
+          const val = document.createElement("span");
+          val.className = "contact-row__value";
+          val.textContent = phone.display;
+
+          const sub = document.createElement("span");
+          sub.className = "contact-row__sub";
+          sub.textContent = phone.subtitle || "FOR ANY ENQUIRIES";
+
+          info.appendChild(val);
+          info.appendChild(sub);
+
+          const link = document.createElement("a");
+          link.className = "contact-btn contact-btn--burgundy";
+          link.href = `tel:${phone.tel}`;
+          link.textContent = "CALL →";
+
+          row.appendChild(info);
+          row.appendChild(link);
+          contactList.appendChild(row);
+        });
+      }
+
+      if (contactCfg.whatsapp && contactCfg.whatsapp.number) {
+        const wa = contactCfg.whatsapp;
+        const row = document.createElement("div");
+        row.className = "contact-row";
+
+        const info = document.createElement("div");
+        info.className = "contact-row__info";
+
+        const val = document.createElement("span");
+        val.className = "contact-row__value";
+        val.textContent = wa.title || "WhatsApp";
+
+        const sub = document.createElement("span");
+        sub.className = "contact-row__sub";
+        sub.textContent = wa.subtitle || "SEND YOUR WISHES & DUAS";
+
+        info.appendChild(val);
+        info.appendChild(sub);
+
+        const link = document.createElement("a");
+        link.className = "contact-btn contact-btn--gold";
+        link.href = `https://wa.me/${wa.number}`;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = wa.buttonLabel || "MESSAGE →";
+
+        row.appendChild(info);
+        row.appendChild(link);
+        contactList.appendChild(row);
+      }
+    }
   }
 
   function renderCoupleSlots(config) {
@@ -127,7 +198,9 @@
         const img = document.createElement("img");
         img.src = encodeURI(photoCfg.src);
         img.alt = photoCfg.alt || "Couple photo";
-        img.loading = "eager";
+        img.width = 480;
+        img.height = 528;
+        img.loading = key === "page1" ? "eager" : "lazy";
         img.decoding = "async";
         img.className = `couple-photo couple-photo--${mode}`;
         slot.innerHTML = "";
@@ -480,23 +553,7 @@
     const easeOut = (t) => 1 - Math.pow(1 - clamp01(t), 3);
 
     const targets = [...scrollPages, ...cards];
-    const activeSet = new Set(targets);
-
-    if ("IntersectionObserver" in window) {
-      const visObserver = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              activeSet.add(entry.target);
-            } else {
-              activeSet.delete(entry.target);
-            }
-          });
-        },
-        { rootMargin: "220px 0px" }
-      );
-      targets.forEach((el) => visObserver.observe(el));
-    }
+    const lastProgressMap = new WeakMap();
 
     let rafId = null;
 
@@ -505,10 +562,11 @@
       const vh = window.innerHeight || 700;
 
       // Batch all layout reads before DOM style writes
-      const measurements = [];
-      activeSet.forEach((el) => {
-        measurements.push({ el, rect: el.getBoundingClientRect(), isCard: el.classList.contains("reveal-card") });
-      });
+      const measurements = targets.map((el) => ({
+        el,
+        rect: el.getBoundingClientRect(),
+        isCard: el.classList.contains("reveal-card"),
+      }));
       const heroRect = heroPage ? heroPage.getBoundingClientRect() : null;
       const page4El = document.getElementById("page4");
       const page4Rect = page4El ? page4El.getBoundingClientRect() : null;
@@ -537,29 +595,39 @@
           p = clamp01((vh - rect.top) / (vh * 0.88));
         }
 
-        const pEarly = easeOut(p / 0.38);
-        const pMid = easeOut((p - 0.15) / 0.5);
-        const pLate = easeOut((p - 0.42) / 0.46);
-        const pFinish = easeOut((p - 0.72) / 0.28);
-
-        el.style.setProperty("--p", p.toFixed(3));
-        el.style.setProperty("--p-early", pEarly.toFixed(3));
-        el.style.setProperty("--p-mid", pMid.toFixed(3));
-        el.style.setProperty("--p-late", pLate.toFixed(3));
-        el.style.setProperty("--p-finish", pFinish.toFixed(3));
-
-        if (p >= 0.96) {
-          el.classList.add("is-settled");
-        } else if (p < 0.25) {
-          el.classList.remove("is-settled");
-        }
-
         if (!isCard) {
           const slot = el.querySelector(".couple-slot");
           if (slot) {
             const parallax = Math.max(-8, Math.min(8, (rect.top / vh) * 8));
             slot.style.setProperty("--parallax-y", `${parallax.toFixed(1)}px`);
           }
+        }
+
+        const pFixed = p.toFixed(3);
+        if (lastProgressMap.get(el) === pFixed) return;
+        lastProgressMap.set(el, pFixed);
+
+        const pEarly = easeOut(p / 0.38);
+        const pMid = easeOut((p - 0.15) / 0.5);
+        const pLate = easeOut((p - 0.42) / 0.46);
+        const pFinish = easeOut((p - 0.72) / 0.28);
+
+        el.style.setProperty("--p", pFixed);
+        el.style.setProperty("--p-early", pEarly.toFixed(3));
+        el.style.setProperty("--p-mid", pMid.toFixed(3));
+        el.style.setProperty("--p-late", pLate.toFixed(3));
+        el.style.setProperty("--p-finish", pFinish.toFixed(3));
+
+        if (p >= 0.14) {
+          el.classList.add("is-sharp");
+        } else if (p < 0.04) {
+          el.classList.remove("is-sharp");
+        }
+
+        if (p >= 0.96) {
+          el.classList.add("is-settled");
+        } else if (p < 0.25) {
+          el.classList.remove("is-settled");
         }
 
         if (el.id === "card-cordial" && cardCoupleStage) {
@@ -643,6 +711,7 @@
     window.addEventListener("resize", resize, { passive: true });
 
     let lastTime = performance.now();
+    let lastDraw = 0;
     function tick(now) {
       if (document.hidden || document.body.classList.contains("is-intro-active")) {
         lastTime = now;
@@ -650,14 +719,22 @@
         return;
       }
 
-      const dt = Math.min(now - lastTime, 50);
+      if (now - lastDraw < 32) {
+        requestAnimationFrame(tick);
+        return;
+      }
+      lastDraw = now;
+
+      const dt = Math.min(now - lastTime, 64);
       lastTime = now;
 
       const w = canvas.width;
       const h = canvas.height;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      for (const p of petals) {
+      for (let i = 0; i < petals.length; i++) {
+        const p = petals[i];
         p.y += p.vy * dt;
         p.swayPhase += 0.0014 * dt;
         p.x += (p.vx + Math.sin(p.swayPhase) * 0.00006) * dt;
@@ -670,15 +747,15 @@
         if (p.x < -0.05) p.x = 1.05;
         if (p.x > 1.05) p.x = -0.05;
 
-        ctx.save();
-        ctx.translate(p.x * w, p.y * h);
-        ctx.rotate(p.rot);
+        const cos = Math.cos(p.rot);
+        const sin = Math.sin(p.rot);
+        ctx.setTransform(cos, sin, -sin, cos, p.x * w, p.y * h);
         ctx.fillStyle = p.color;
         ctx.beginPath();
         ctx.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
       }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
 
       requestAnimationFrame(tick);
     }
@@ -806,9 +883,6 @@
     function setTile(el, val) {
       if (!el || el.textContent === val) return;
       el.textContent = val;
-      el.classList.remove("is-ticking");
-      void el.offsetWidth;
-      el.classList.add("is-ticking");
     }
 
     function update() {
@@ -928,11 +1002,18 @@
       };
     }
 
-    audioEl.src = encodeURI(audioCfg.src);
+    const encodedAudioSrc = encodeURI(audioCfg.src);
     audioEl.loop = audioCfg.loop !== false;
     audioEl.volume = 0.85;
 
+    let audioLoaded = false;
     let userMuted = false;
+
+    function ensureAudioLoaded() {
+      if (audioLoaded) return;
+      audioLoaded = true;
+      audioEl.src = encodedAudioSrc;
+    }
 
     function syncUI() {
       const isPlaying = !audioEl.paused && !audioEl.muted;
@@ -964,6 +1045,7 @@
         syncUI();
         return;
       }
+      ensureAudioLoaded();
       audioEl.muted = false;
       const playPromise = audioEl.play();
       if (playPromise && typeof playPromise.then === "function") {
@@ -976,6 +1058,7 @@
     function toggle() {
       if (audioEl.paused || audioEl.muted) {
         userMuted = false;
+        ensureAudioLoaded();
         audioEl.muted = false;
         const playPromise = audioEl.play();
         if (playPromise && typeof playPromise.then === "function") {
@@ -1068,10 +1151,35 @@
     }
 
     const fadeLead = Number(introCfg.fadeBeforeEndSeconds) || 1.15;
+    const encodedVideoSrc = encodeURI(introCfg.src);
+    let videoSourceAttached = false;
+
     video.muted = true;
     video.defaultMuted = true;
-    video.src = encodeURI(introCfg.src);
-    video.load();
+
+    function attachVideoSource(eagerLoad) {
+      if (videoSourceAttached) return;
+      videoSourceAttached = true;
+      video.preload = eagerLoad ? "auto" : "metadata";
+      video.src = encodedVideoSrc;
+      video.load();
+    }
+
+    // Defer video buffering until page finishes critical first paint / load
+    if (document.readyState === "complete") {
+      setTimeout(() => attachVideoSource(false), 1200);
+    } else {
+      window.addEventListener(
+        "load",
+        () => {
+          setTimeout(() => attachVideoSource(false), 1200);
+        },
+        { once: true }
+      );
+    }
+
+    // Warm video buffer on initial touch/pointer over envelope
+    cover.addEventListener("pointerdown", () => attachVideoSource(true), { once: true, passive: true });
 
     function startOpeningVideo() {
       if (started || entered) return;
@@ -1083,6 +1191,7 @@
         return;
       }
 
+      attachVideoSource(true);
       cover.classList.add("is-hidden");
       if (controls) controls.hidden = false;
 
@@ -1133,6 +1242,36 @@
     }
   }
 
+  function setupLazyIframes() {
+    const frames = document.querySelectorAll("iframe[data-lazy-iframe]");
+    if (frames.length === 0) return;
+
+    function loadFrame(iframe) {
+      const src = iframe.getAttribute("data-src");
+      if (src && !iframe.getAttribute("src")) {
+        iframe.setAttribute("src", src);
+      }
+    }
+
+    if (!("IntersectionObserver" in window)) {
+      frames.forEach(loadFrame);
+      return;
+    }
+
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            loadFrame(entry.target);
+            obs.unobserve(entry.target);
+          }
+        });
+      },
+      { rootMargin: "600px 0px" }
+    );
+    frames.forEach((f) => obs.observe(f));
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     if (typeof WEDDING_CONFIG !== "undefined") {
       bindDataFromConfig(WEDDING_CONFIG);
@@ -1154,6 +1293,7 @@
       frame.addEventListener("mouseleave", () => frame.classList.remove("is-interactive"));
     });
 
+    setupLazyIframes();
     setupScrollInteractions();
     setupScratchCard();
     initPetals();
