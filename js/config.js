@@ -5,7 +5,7 @@
  * All three pages automatically read from this single source of truth.
  */
 const WEDDING_CONFIG = {
-  pageTitle: "Zunaid, Sadeed & Sharveen, Safreen — Save the Date",
+  pageTitle: "Zunaid & Sharveen · Sadeed & Safreen — Save the Date",
 
   introVideo: {
     enabled: true,
@@ -22,9 +22,12 @@ const WEDDING_CONFIG = {
   },
 
   couple: {
-    // Displayed exactly as provided — do not pair or omit any names
     groomNames: ["Zunaid", "Sadeed"],
     brideNames: ["Sharveen", "Safreen"],
+    pairs: [
+      { groom: "Zunaid", bride: "Sharveen" },
+      { groom: "Sadeed", bride: "Safreen" },
+    ],
   },
 
   event: {
@@ -62,13 +65,19 @@ const WEDDING_CONFIG = {
   },
 
   /**
-   * Floral Corner Asset
-   * -------------------
-   * Uses the transparent PNG overlay asset directly (no CSS/SVG flowers).
-   * Corners can be toggled or reused per page as needed.
+   * Floral Corner Assets
+   * --------------------
+   * Exact cropped corners from the supplied transparent floral PNG for crisp,
+   * lightweight GPU rendering without stretching or re-decoding oversized textures.
    */
   florals: {
     asset: "assets/photos/Crimson Floral Corner Frame with Golden Sprigs.png",
+    cornerAssets: {
+      "top-left": "assets/photos/florals/top-left.png",
+      "top-right": "assets/photos/florals/top-right.png",
+      "bottom-left": "assets/photos/florals/bottom-left.png",
+      "bottom-right": "assets/photos/florals/bottom-right.png",
+    },
     corners: ["top-left", "top-right", "bottom-left", "bottom-right"],
   },
 

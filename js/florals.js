@@ -20,6 +20,8 @@
 
         <!-- Outer Mughal scalloped/ogee arch -->
         <path
+          class="arch-path arch-path--outer"
+          pathLength="1"
           d="M 200 18
              C 188 38, 160 44, 146 60
              C 138 69, 136 80, 126 88
@@ -42,6 +44,8 @@
 
         <!-- Inner parallel hairline arch -->
         <path
+          class="arch-path arch-path--inner"
+          pathLength="1"
           d="M 200 26
              C 189 44, 163 50, 150 65
              C 143 73, 141 83, 131 91
@@ -114,11 +118,12 @@
     `;
   }
 
-  function buildFloralCornersMarkup(assetSrc, corners) {
-    const encodedSrc = encodeURI(assetSrc);
+  function buildFloralCornersMarkup(defaultAsset, cornerAssets, corners) {
     return corners
-      .map(
-        (corner) => `
+      .map((corner) => {
+        const src = (cornerAssets && cornerAssets[corner]) || defaultAsset;
+        const encodedSrc = encodeURI(src);
+        return `
           <div class="floral-corner floral-corner--${corner}" aria-hidden="true">
             <img
               class="floral-corner__img"
@@ -128,8 +133,8 @@
               decoding="async"
             />
           </div>
-        `
-      )
+        `;
+      })
       .join("");
   }
 
@@ -147,6 +152,7 @@
     const floralsCfg = (typeof WEDDING_CONFIG !== "undefined" && WEDDING_CONFIG.florals) || {};
     const defaultAsset =
       floralsCfg.asset || "assets/photos/Crimson Floral Corner Frame with Golden Sprigs.png";
+    const cornerAssets = floralsCfg.cornerAssets || {};
     const defaultCorners = Array.isArray(floralsCfg.corners)
       ? floralsCfg.corners
       : ["top-left", "top-right", "bottom-left", "bottom-right"];
@@ -156,7 +162,7 @@
       const corners = customCorners
         ? customCorners.split(",").map((c) => c.trim()).filter(Boolean)
         : defaultCorners;
-      el.innerHTML = buildFloralCornersMarkup(defaultAsset, corners);
+      el.innerHTML = buildFloralCornersMarkup(defaultAsset, cornerAssets, corners);
     });
   }
 

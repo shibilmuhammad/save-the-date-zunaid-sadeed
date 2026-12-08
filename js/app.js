@@ -5,6 +5,8 @@
  * handles scroll reveals, and renders subtle falling burgundy petals.
  */
 (function () {
+  document.documentElement.classList.add("has-motion");
+
   function getNestedValue(obj, path) {
     return path.split(".").reduce((acc, key) => (acc && acc[key] !== undefined ? acc[key] : undefined), obj);
   }
@@ -43,14 +45,61 @@
       }
     });
 
-    const closingGroom = document.querySelector("[data-closing-groom]");
-    if (closingGroom && Array.isArray(config.couple.groomNames)) {
-      closingGroom.textContent = config.couple.groomNames.join(" · ");
+    const closingPairsEl = document.querySelector("[data-bind-closing-pairs]");
+    if (closingPairsEl && config.couple && Array.isArray(config.couple.pairs)) {
+      closingPairsEl.innerHTML = "";
+      config.couple.pairs.forEach((pair) => {
+        const span = document.createElement("span");
+        span.className = "closing-names__pair";
+        span.textContent = `${pair.groom} & ${pair.bride}`;
+        closingPairsEl.appendChild(span);
+      });
     }
-    const closingBride = document.querySelector("[data-closing-bride]");
-    if (closingBride && Array.isArray(config.couple.brideNames)) {
-      closingBride.textContent = config.couple.brideNames.join(" · ");
-    }
+
+    document.querySelectorAll("[data-bind-pairs]").forEach((container) => {
+      const pairs = getNestedValue(enrichedConfig, container.getAttribute("data-bind-pairs"));
+      if (!Array.isArray(pairs) || pairs.length === 0) return;
+
+      const isCard = container.classList.contains("cordial-names__list");
+      container.innerHTML = "";
+
+      pairs.forEach((pair, idx) => {
+        if (idx > 0) {
+          const divider = document.createElement("div");
+          divider.className = isCard ? "cordial-heart-divider" : "pairs-divider";
+          divider.setAttribute("aria-hidden", "true");
+          divider.innerHTML = isCard
+            ? `<span class="cordial-heart-divider__line"></span>
+               <span class="cordial-heart-divider__heart">&#9825;</span>
+               <span class="cordial-heart-divider__line"></span>`
+            : `<span class="pairs-divider__line"></span>
+               <span class="pairs-divider__diamond"></span>
+               <span class="pairs-divider__line"></span>`;
+          container.appendChild(divider);
+        }
+
+        const row = document.createElement("div");
+        row.className = isCard ? "couple-pair couple-pair--card" : "couple-pair";
+
+        const groomSpan = document.createElement("span");
+        groomSpan.className = "name-item";
+        groomSpan.textContent = pair.groom;
+
+        const ampSpan = document.createElement("span");
+        ampSpan.className = "pair-amp";
+        ampSpan.setAttribute("aria-hidden", "true");
+        ampSpan.textContent = "&";
+
+        const brideSpan = document.createElement("span");
+        brideSpan.className = "name-item";
+        brideSpan.textContent = pair.bride;
+
+        row.appendChild(groomSpan);
+        row.appendChild(ampSpan);
+        row.appendChild(brideSpan);
+        container.appendChild(row);
+      });
+    });
 
     document.querySelectorAll("[data-bind-list]").forEach((container) => {
       const list = getNestedValue(enrichedConfig, container.getAttribute("data-bind-list"));
@@ -103,6 +152,264 @@
     });
   }
 
+  function prepareMotionTypography() {
+    const prefersReduced =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    // Comfortable line-by-line stagger for editorial paragraphs & lead lines
+    document.querySelectorAll('[data-anim="lines"]').forEach((block) => {
+      const existingLines = block.querySelectorAll(".lead-line");
+      if (existingLines.length > 0) {
+        existingLines.forEach((line, idx) => {
+          line.style.setProperty("--line-i", String(idx));
+        });
+        return;
+      }
+
+      const raw = (block.textContent || "").trim();
+      if (!raw || raw.length < 28) return;
+
+      const words = raw.split(/\s+/);
+      const targetLines = words.length > 14 ? 3 : 2;
+      const chunkSize = Math.ceil(words.length / targetLines);
+      block.setAttribute("aria-label", raw);
+      block.textContent = "";
+
+      for (let i = 0; i < targetLines; i++) {
+        const slice = words.slice(i * chunkSize, (i + 1) * chunkSize).join(" ");
+        if (!slice) continue;
+        const span = document.createElement("span");
+        span.className = "line-item";
+        span.setAttribute("aria-hidden", "true");
+        span.style.setProperty("--line-i", String(i));
+        span.textContent = slice;
+        block.appendChild(span);
+      }
+    });
+  }
+
+  /**
+   * 5-Phase Cinematic Couple-Name Reveal
+   * 1. Anticipation: fine champagne-gold dust appears around future name region
+   * 2. Particle assembly: motes drift along organic curves onto letter contours
+   * 3. Name reveal: serif names emerge with blur-to-sharp, fade, scale & stagger
+   * 4. Gold reflection: single light sweep across settled names
+   * 5. Finishing: reveal decorative divider beneath/between couples
+   */
+  function runCoupleReveal(stage) {
+    if (!stage || stage.dataset.coupleAnimated === "1") return;
+    stage.dataset.coupleAnimated = "1";
+
+    const prefersReduced =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const canvas = stage.querySelector("[data-couple-particles]");
+
+    if (prefersReduced || !canvas) {
+      stage.classList.add("is-names-visible", "is-finished");
+      return;
+    }
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      stage.classList.add("is-names-visible", "is-finished");
+      return;
+    }
+
+    function sampleLetterTargets() {
+      const cRect = canvas.getBoundingClientRect();
+      const w = Math.max(120, Math.round(cRect.width));
+      const h = Math.max(90, Math.round(cRect.height));
+      canvas.width = w;
+      canvas.height = h;
+
+      const off = document.createElement("canvas");
+      off.width = w;
+      off.height = h;
+      const octx = off.getContext("2d");
+      if (!octx) return [];
+
+      octx.textAlign = "center";
+      octx.textBaseline = "middle";
+      octx.fillStyle = "#ffffff";
+
+      const spans = stage.querySelectorAll(".couple-pair > span");
+      spans.forEach((span) => {
+        const sRect = span.getBoundingClientRect();
+        if (sRect.width === 0 || sRect.height === 0) return;
+        const style = window.getComputedStyle(span);
+        octx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const cx = sRect.left - cRect.left + sRect.width / 2;
+        const cy = sRect.top - cRect.top + sRect.height / 2;
+        octx.fillText((span.textContent || "").trim(), cx, cy);
+      });
+
+      const data = octx.getImageData(0, 0, w, h).data;
+      const hits = [];
+      const step = 4;
+      for (let y = 0; y < h; y += step) {
+        for (let x = 0; x < w; x += step) {
+          if (data[(y * w + x) * 4 + 3] > 110) {
+            hits.push({ tx: x, ty: y });
+          }
+        }
+      }
+
+      // Cap to ~190 fine dust motes for smooth 60/120fps across mobile devices
+      const maxParticles = 190;
+      if (hits.length > maxParticles) {
+        const stride = hits.length / maxParticles;
+        const sampled = [];
+        for (let i = 0; i < maxParticles; i++) {
+          sampled.push(hits[Math.floor(i * stride)]);
+        }
+        return sampled;
+      }
+      return hits;
+    }
+
+    const startAfterFonts = () => {
+      const targets = sampleLetterTargets();
+      if (targets.length === 0) {
+        stage.classList.add("is-names-visible", "is-gold-sweep", "is-finished");
+        return;
+      }
+
+      const w = canvas.width;
+      const h = canvas.height;
+      const goldPalette = [
+        "rgba(222, 184, 110,",
+        "rgba(238, 209, 146,",
+        "rgba(194, 149, 76,",
+        "rgba(246, 226, 178,",
+      ];
+
+      const particles = targets.map((t, i) => {
+        const angle = (i * 2.39996) + (Math.random() - 0.5) * 0.6;
+        const spreadX = 34 + Math.random() * 52;
+        const spreadY = 22 + Math.random() * 34;
+        const sx = Math.max(8, Math.min(w - 8, t.tx + Math.cos(angle) * spreadX));
+        const sy = Math.max(8, Math.min(h - 8, t.ty + Math.sin(angle) * spreadY));
+        return {
+          sx,
+          sy,
+          tx: t.tx,
+          ty: t.ty,
+          driftX: (Math.random() - 0.5) * 18,
+          driftY: (Math.random() - 0.5) * 14,
+          r: 0.85 + (i % 3) * 0.4,
+          colorBase: goldPalette[i % goldPalette.length],
+          twinklePhase: Math.random() * Math.PI * 2,
+        };
+      });
+
+      const startTime = performance.now();
+      let phase3Fired = false;
+      let phase4Fired = false;
+      let phase5Fired = false;
+
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function frame(now) {
+        const elapsed = now - startTime;
+
+        // Phase 3: Name reveal (920ms)
+        if (!phase3Fired && elapsed >= 920) {
+          phase3Fired = true;
+          stage.classList.add("is-names-visible");
+        }
+        // Phase 4: Gold foil reflection sweep (1700ms)
+        if (!phase4Fired && elapsed >= 1700) {
+          phase4Fired = true;
+          stage.classList.add("is-gold-sweep");
+        }
+        // Phase 5: Decorative divider reveal (1950ms)
+        if (!phase5Fired && elapsed >= 1950) {
+          phase5Fired = true;
+          stage.classList.add("is-finished");
+        }
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Particle fade out once names emerge so text stays 100% crisp
+        const fadeOut =
+          elapsed < 1050 ? 1 : Math.max(0, 1 - (elapsed - 1050) / 620);
+
+        if (fadeOut > 0) {
+          // Phase 1 anticipation fade-in (0..320ms)
+          const fadeIn = Math.min(1, elapsed / 320);
+          // Phase 2 assembly progress (220ms..1220ms)
+          const moveT = Math.max(0, Math.min(1, (elapsed - 220) / 1000));
+          const eased = easeOutCubic(moveT);
+          const arcWeight = Math.sin(moveT * Math.PI);
+
+          for (const p of particles) {
+            const x = p.sx + (p.tx - p.sx) * eased + p.driftX * arcWeight;
+            const y = p.sy + (p.ty - p.sy) * eased + p.driftY * arcWeight;
+            const twinkle = 0.72 + 0.28 * Math.sin(p.twinklePhase + elapsed * 0.008);
+            const alpha = fadeIn * fadeOut * twinkle * (0.48 + 0.26 * eased);
+
+            ctx.fillStyle = `${p.colorBase} ${alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(x, y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        if (elapsed < 2050) {
+          requestAnimationFrame(frame);
+        } else {
+          ctx.clearRect(0, 0, w, h);
+        }
+      }
+
+      requestAnimationFrame(frame);
+    };
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => requestAnimationFrame(startAfterFonts));
+    } else {
+      requestAnimationFrame(startAfterFonts);
+    }
+  }
+
+  function setupSubtleParallax() {
+    const prefersReduced =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    const slots = Array.from(document.querySelectorAll(".page .couple-slot"));
+    if (slots.length === 0) return;
+
+    let ticking = false;
+    function updateParallax() {
+      ticking = false;
+      const vh = window.innerHeight || 700;
+      slots.forEach((slot) => {
+        const page = slot.parentElement;
+        if (!page) return;
+        const rect = page.getBoundingClientRect();
+        if (rect.bottom < 0 || rect.top > vh) return;
+        const progress = rect.top / vh; // -1..1
+        const offset = Math.max(-10, Math.min(10, progress * 10));
+        slot.style.setProperty("--parallax-y", `${offset.toFixed(1)}px`);
+      });
+    }
+
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(updateParallax);
+        }
+      },
+      { passive: true }
+    );
+  }
+
   function setupScrollInteractions() {
     document.querySelectorAll("[data-scroll-to]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -115,9 +422,14 @@
 
     const pages = document.querySelectorAll(".page");
     const cards = document.querySelectorAll(".reveal-card");
+    const animNodes = document.querySelectorAll("[data-anim]");
+    const coupleStages = document.querySelectorAll("[data-couple-stage]");
+
     if (!("IntersectionObserver" in window)) {
       pages.forEach((p) => p.classList.add("is-visible"));
       cards.forEach((c) => c.classList.add("is-visible"));
+      animNodes.forEach((a) => a.classList.add("is-anim-visible"));
+      coupleStages.forEach((s) => s.classList.add("is-names-visible", "is-finished"));
       return;
     }
 
@@ -126,13 +438,19 @@
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
           }
         });
       },
-      { threshold: 0.25 }
+      { threshold: 0.14 }
     );
 
-    pages.forEach((page) => observer.observe(page));
+    pages.forEach((page, idx) => {
+      if (idx === 0 && document.body.classList.contains("is-intro-active")) {
+        return;
+      }
+      observer.observe(page);
+    });
 
     const cardObserver = new IntersectionObserver(
       (entries) => {
@@ -147,9 +465,47 @@
     );
     cards.forEach((card) => cardObserver.observe(card));
 
-    // Reveal initial page immediately when no opening intro is active
+    // Individual scroll-triggered text reveal observer
+    const textObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-anim-visible");
+            textObserver.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.18, rootMargin: "0px 0px -16px 0px" }
+    );
+    animNodes.forEach((node) => {
+      if (pages[0] && pages[0].contains(node) && document.body.classList.contains("is-intro-active")) {
+        return;
+      }
+      textObserver.observe(node);
+    });
+
+    // Scroll-triggered couple particle assembly on Card 1 (Page 4+)
+    const coupleObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            runCoupleReveal(entry.target);
+            coupleObserver.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.25 }
+    );
+    coupleStages.forEach((stage) => {
+      if (stage.getAttribute("data-couple-stage") === "hero") return;
+      coupleObserver.observe(stage);
+    });
+
+    // Reveal initial page + hero couple stage immediately when no opening intro is active
     if (pages[0] && !document.body.classList.contains("is-intro-active")) {
       pages[0].classList.add("is-visible");
+      const heroStage = pages[0].querySelector('[data-couple-stage="hero"]');
+      if (heroStage) runCoupleReveal(heroStage);
     }
   }
 
@@ -158,83 +514,45 @@
       return;
     }
 
-    const canvases = Array.from(document.querySelectorAll("[data-petals]"));
-    if (canvases.length === 0) return;
+    const canvas = document.querySelector("[data-petals]");
+    if (!canvas) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
 
     const palette = [
-      "rgba(130, 24, 34, 0.58)",
-      "rgba(160, 42, 52, 0.50)",
-      "rgba(110, 18, 26, 0.62)",
-      "rgba(182, 74, 78, 0.44)",
+      "rgba(130, 24, 34, 0.48)",
+      "rgba(160, 42, 52, 0.42)",
+      "rgba(110, 18, 26, 0.50)",
+      "rgba(182, 74, 78, 0.36)",
     ];
 
-    const instances = canvases.map((canvas) => {
-      const ctx = canvas.getContext("2d");
-      const petals = Array.from({ length: 10 }, (_, idx) => ({
-        x: Math.random(),
-        y: Math.random(),
-        rx: 3.5 + (idx % 3) * 1.3,
-        ry: 6.5 + (idx % 4) * 1.6,
-        vy: 0.00022 + Math.random() * 0.00022,
-        vx: (Math.random() - 0.5) * 0.00012,
-        rot: Math.random() * Math.PI * 2,
-        vrot: (Math.random() - 0.5) * 0.015,
-        swayPhase: Math.random() * Math.PI * 2,
-        color: palette[idx % palette.length],
-      }));
-      return { canvas, ctx, petals, active: false };
-    });
+    // Sparse, occasional slow-drifting rose petals
+    const petals = Array.from({ length: 6 }, (_, idx) => ({
+      x: Math.random(),
+      y: -(idx * 0.22),
+      rx: 3.4 + (idx % 2) * 1.2,
+      ry: 6.2 + (idx % 3) * 1.4,
+      vy: 0.00013 + Math.random() * 0.00012,
+      vx: (Math.random() - 0.5) * 0.00008,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.011,
+      swayPhase: Math.random() * Math.PI * 2,
+      color: palette[idx % palette.length],
+    }));
 
-    function resizeAll() {
-      instances.forEach(({ canvas }) => {
-        const rect = canvas.getBoundingClientRect();
-        canvas.width = Math.max(1, Math.floor(rect.width));
-        canvas.height = Math.max(1, Math.floor(rect.height));
-      });
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width));
+      canvas.height = Math.max(1, Math.floor(rect.height));
     }
 
-    resizeAll();
-    window.addEventListener("resize", resizeAll, { passive: true });
-
-    const cardsFlow = document.querySelector(".cards-flow");
-    if ("IntersectionObserver" in window) {
-      const visObserver = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.target === cardsFlow) {
-              const fixedStageMatch = instances.find((i) =>
-                i.canvas.parentElement.classList.contains("fixed-stage")
-              );
-              if (fixedStageMatch) {
-                fixedStageMatch.active = entry.isIntersecting;
-              }
-              return;
-            }
-            const match = instances.find((i) => i.canvas.parentElement === entry.target);
-            if (match) {
-              match.active = entry.isIntersecting;
-            }
-          });
-        },
-        { threshold: 0.02 }
-      );
-      instances.forEach((i) => {
-        if (!i.canvas.parentElement.classList.contains("fixed-stage")) {
-          visObserver.observe(i.canvas.parentElement);
-        }
-      });
-      if (cardsFlow) {
-        visObserver.observe(cardsFlow);
-      }
-    } else {
-      instances.forEach((i) => {
-        i.active = true;
-      });
-    }
+    resize();
+    window.addEventListener("resize", resize, { passive: true });
 
     let lastTime = performance.now();
     function tick(now) {
-      if (document.hidden) {
+      if (document.hidden || document.body.classList.contains("is-intro-active")) {
         lastTime = now;
         requestAnimationFrame(tick);
         return;
@@ -243,35 +561,32 @@
       const dt = Math.min(now - lastTime, 50);
       lastTime = now;
 
-      instances.forEach(({ canvas, ctx, petals, active }) => {
-        if (!active || !ctx) return;
-        const w = canvas.width;
-        const h = canvas.height;
-        ctx.clearRect(0, 0, w, h);
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
 
-        for (const p of petals) {
-          p.y += p.vy * dt;
-          p.swayPhase += 0.0018 * dt;
-          p.x += (p.vx + Math.sin(p.swayPhase) * 0.00008) * dt;
-          p.rot += p.vrot * (dt / 16);
+      for (const p of petals) {
+        p.y += p.vy * dt;
+        p.swayPhase += 0.0014 * dt;
+        p.x += (p.vx + Math.sin(p.swayPhase) * 0.00006) * dt;
+        p.rot += p.vrot * (dt / 16);
 
-          if (p.y > 1.06) {
-            p.y = -0.05;
-            p.x = Math.random();
-          }
-          if (p.x < -0.05) p.x = 1.05;
-          if (p.x > 1.05) p.x = -0.05;
-
-          ctx.save();
-          ctx.translate(p.x * w, p.y * h);
-          ctx.rotate(p.rot);
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
+        if (p.y > 1.08) {
+          p.y = -0.15 - Math.random() * 0.25;
+          p.x = Math.random();
         }
-      });
+        if (p.x < -0.05) p.x = 1.05;
+        if (p.x > 1.05) p.x = -0.05;
+
+        ctx.save();
+        ctx.translate(p.x * w, p.y * h);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
       requestAnimationFrame(tick);
     }
@@ -396,6 +711,14 @@
 
     const pad = (n) => String(Math.max(0, Math.floor(n))).padStart(2, "0");
 
+    function setTile(el, val) {
+      if (!el || el.textContent === val) return;
+      el.textContent = val;
+      el.classList.remove("is-ticking");
+      void el.offsetWidth;
+      el.classList.add("is-ticking");
+    }
+
     function update() {
       const diff = Math.max(0, targetTime - Date.now());
       const days = Math.floor(diff / 86400000);
@@ -403,10 +726,10 @@
       const minutes = Math.floor((diff % 3600000) / 60000);
       const seconds = Math.floor((diff % 60000) / 1000);
 
-      if (fields.days) fields.days.textContent = String(days).padStart(2, "0");
-      if (fields.hours) fields.hours.textContent = pad(hours);
-      if (fields.minutes) fields.minutes.textContent = pad(minutes);
-      if (fields.seconds) fields.seconds.textContent = pad(seconds);
+      setTile(fields.days, String(days).padStart(2, "0"));
+      setTile(fields.hours, pad(hours));
+      setTile(fields.minutes, pad(minutes));
+      setTile(fields.seconds, pad(seconds));
     }
 
     update();
@@ -617,6 +940,13 @@
       document.body.classList.remove("is-intro-active");
       if (firstPage) {
         firstPage.classList.add("is-visible");
+        firstPage.querySelectorAll("[data-anim]").forEach((el) => {
+          el.classList.add("is-anim-visible");
+        });
+        const heroStage = firstPage.querySelector('[data-couple-stage="hero"]');
+        if (heroStage) {
+          setTimeout(() => runCoupleReveal(heroStage), immediate ? 0 : 280);
+        }
       }
       if (bgAudio) {
         bgAudio.showButton();
@@ -714,6 +1044,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     if (typeof WEDDING_CONFIG !== "undefined") {
       bindDataFromConfig(WEDDING_CONFIG);
+      prepareMotionTypography();
       renderCoupleSlots(WEDDING_CONFIG);
       setupCountdown(WEDDING_CONFIG);
       setupCalendarButton(WEDDING_CONFIG);
@@ -732,6 +1063,7 @@
     });
 
     setupScrollInteractions();
+    setupSubtleParallax();
     setupScratchCard();
     initPetals();
   });
