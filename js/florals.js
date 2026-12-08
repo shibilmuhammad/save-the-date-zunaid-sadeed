@@ -1,12 +1,11 @@
 /**
- * Reusable Editorial SVG Artwork
- * ------------------------------
- * Generates the Mughal scalloped arch, filigree crest, diamond divider,
- * and layered burgundy/cream botanical framing matching the reference designs.
+ * Editorial Frame, Crest & Floral PNG Overlay Loader
+ * -------------------------------------------------
+ * Generates the Mughal scalloped arch, filigree crest, and diamond divider,
+ * and mounts the supplied transparent floral corner PNG as clean, reusable
+ * corner image overlays (no CSS or SVG flowers).
  */
 (function () {
-  const SVG_NS = "http://www.w3.org/2000/svg";
-
   function buildArchMarkup(idx) {
     const gradId = `goldBorderGrad-${idx}`;
     return `
@@ -115,212 +114,23 @@
     `;
   }
 
-  // Deterministic pseudo-random helper so florals render identically across pages
-  function mulberry32(seed) {
-    let a = seed;
-    return function () {
-      let t = (a += 0x6d2b79f5);
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-
-  function makeBlossom(cx, cy, radius, petals, palette, angleOffset) {
-    const [outerColor, midColor, innerColor, centerColor] = palette;
-    let out = `<g transform="translate(${cx.toFixed(1)}, ${cy.toFixed(1)}) rotate(${angleOffset.toFixed(1)})">`;
-
-    // Outer petal ring
-    for (let i = 0; i < petals; i++) {
-      const a = (360 / petals) * i;
-      const rx = radius * 0.44;
-      const ry = radius * 0.78;
-      out += `<ellipse cx="0" cy="${(-radius * 0.45).toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" transform="rotate(${a.toFixed(1)})" fill="${outerColor}" />`;
-    }
-
-    // Inner shifted petal ring
-    for (let i = 0; i < petals; i++) {
-      const a = (360 / petals) * i + 180 / petals;
-      const rx = radius * 0.34;
-      const ry = radius * 0.56;
-      out += `<ellipse cx="0" cy="${(-radius * 0.3).toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" transform="rotate(${a.toFixed(1)})" fill="${midColor}" />`;
-    }
-
-    // Center rose bud swirl & golden stamen dots
-    out += `<circle cx="0" cy="0" r="${(radius * 0.28).toFixed(1)}" fill="${innerColor}" />`;
-    out += `<circle cx="0" cy="0" r="${(radius * 0.13).toFixed(1)}" fill="${centerColor}" />`;
-    out += `</g>`;
-    return out;
-  }
-
-  function makeLeaf(x, y, len, width, rot, fill, opacity = 0.92) {
-    return `<path d="M 0 0 C ${(-width).toFixed(1)} ${(-len * 0.35).toFixed(1)}, ${(-width * 0.7).toFixed(1)} ${(-len * 0.8).toFixed(1)}, 0 ${(-len).toFixed(1)} C ${(width * 0.7).toFixed(1)} ${(-len * 0.8).toFixed(1)}, ${width.toFixed(1)} ${(-len * 0.35).toFixed(1)}, 0 0 Z" transform="translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${rot.toFixed(1)})" fill="${fill}" fill-opacity="${opacity}" />`;
-  }
-
-  function makeTinyStarFlower(cx, cy, r, fill) {
-    let d = "";
-    for (let i = 0; i < 5; i++) {
-      const a = i * 72;
-      d += `<ellipse cx="0" cy="${(-r * 0.52).toFixed(1)}" rx="${(r * 0.28).toFixed(1)}" ry="${(r * 0.52).toFixed(1)}" transform="rotate(${a})" fill="${fill}" />`;
-    }
-    return `<g transform="translate(${cx.toFixed(1)}, ${cy.toFixed(1)})">${d}<circle cx="0" cy="0" r="${(r * 0.22).toFixed(1)}" fill="#d8b26e" /></g>`;
-  }
-
-  function makePalmFrond(x, y, scale, rot, shadowId) {
-    // Cream/champagne dried palm fan matching the top-left corner of the screenshots
-    let blades = "";
-    const count = 13;
-    for (let i = 0; i < count; i++) {
-      const t = i / (count - 1) - 0.5;
-      const angle = t * 95;
-      const len = (58 - Math.abs(t) * 26) * scale;
-      const shade = i % 2 === 0 ? "#f3e6d8" : "#e3ceb8";
-      blades += `<path d="M 0 0 Q ${(-4 * scale).toFixed(1)} ${(-len * 0.55).toFixed(1)} 0 ${(-len).toFixed(1)} Q ${(4 * scale).toFixed(1)} ${(-len * 0.55).toFixed(1)} 0 0 Z" transform="rotate(${angle.toFixed(1)})" fill="${shade}" stroke="#cdb194" stroke-width="0.4" />`;
-    }
-    return `<g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${rot.toFixed(1)})" filter="url(#${shadowId})">${blades}</g>`;
-  }
-
-  function makeSparkle(x, y, size) {
-    return `<path d="M ${x} ${y - size} Q ${x} ${y} ${x + size} ${y} Q ${x} ${y} ${x} ${y + size} Q ${x} ${y} ${x - size} ${y} Q ${x} ${y} ${x} ${y - size} Z" fill="#d9b468" opacity="0.8" />`;
-  }
-
-  function buildFloralsMarkup(variant) {
-    const seedMap = { cover: 101, ceremony: 202, venue: 303 };
-    const rand = mulberry32(seedMap[variant] || 101);
-    const shadowId = `softFloralShadow-${variant}`;
-
-    const burgundyDeep = ["#3e060b", "#5c0c14", "#7e1822", "#c89f5d"];
-    const burgundyRich = ["#520911", "#73131d", "#96242f", "#d2aa65"];
-    const burgundySoft = ["#69111a", "#8e202b", "#ae3842", "#e0be7d"];
-    const creamBlossom = ["#ebd8c5", "#f6eadc", "#fff8f0", "#c49c59"];
-
-    let leaves = "";
-    let florals = "";
-    let accents = "";
-
-    // 1. TOP-LEFT: Dried champagne palm fronds + cream leaves + dark burgundy mini-clusters
-    leaves += makePalmFrond(18, 86, 1.15, 118, shadowId);
-    leaves += makePalmFrond(52, 24, 1.0, 145, shadowId);
-    leaves += makeLeaf(8, 128, 34, 9, 132, "#e8d3bd", 0.92);
-    leaves += makeLeaf(28, 145, 28, 7, 148, "#dec3a8", 0.85);
-    leaves += makeLeaf(18, 22, 42, 11, 138, "#35060a", 0.88);
-    leaves += makeLeaf(66, 14, 34, 9, 165, "#4a0a10", 0.85);
-
-    // Top-left deep burgundy mini blossoms tucked over the palm edge
-    const tlClusters = [
-      [16, 14, 15], [38, 18, 13], [60, 14, 11], [84, 10, 9],
-      [14, 36, 14], [32, 38, 11], [12, 60, 12], [26, 62, 9],
-      [98, 24, 7], [116, 14, 8], [76, 36, 7],
-    ];
-    tlClusters.forEach(([x, y, r], idx) => {
-      const pal = idx % 3 === 0 ? burgundyDeep : burgundyRich;
-      florals += makeBlossom(x, y, r, 6, pal, rand() * 60);
-    });
-    // Scattered cream mini blossoms in top-left
-    florals += makeBlossom(46, 56, 11, 6, creamBlossom, 15);
-    florals += makeBlossom(24, 88, 10, 5, creamBlossom, 42);
-    florals += makeTinyStarFlower(68, 52, 5.5, "#6b1118");
-    florals += makeTinyStarFlower(44, 108, 4.8, "#7e1822");
-
-    // 2. TOP-RIGHT: Dense dark burgundy floral cascade (matching screenshot 1/2/3 top-right)
-    const trLeaves = [
-      [345, 14, 38, 10, -145], [372, 28, 44, 11, -130], [388, 68, 40, 10, -110],
-      [388, 112, 36, 8, -95], [325, 16, 30, 8, -162], [382, 150, 32, 7, -86],
-    ];
-    trLeaves.forEach(([x, y, l, w, rot], i) => {
-      leaves += makeLeaf(x, y, l, w, rot, i % 2 === 0 ? "#2e0408" : "#49090f", 0.9);
-    });
-
-    const trClusters = [
-      [384, 14, 18], [362, 18, 16], [338, 14, 14], [312, 12, 11],
-      [386, 40, 17], [366, 42, 14], [344, 36, 12], [324, 30, 9],
-      [388, 66, 15], [370, 68, 12], [350, 58, 9], [386, 94, 13],
-      [370, 96, 10], [388, 122, 11], [374, 128, 8], [388, 148, 9],
-      [292, 18, 8], [308, 42, 7],
-    ];
-    trClusters.forEach(([x, y, r], idx) => {
-      const pal = idx % 3 === 0 ? burgundyDeep : idx % 3 === 1 ? burgundyRich : burgundySoft;
-      florals += makeBlossom(x, y, r, 6, pal, rand() * 60);
-    });
-    // Tiny stray star-blossoms floating inward near top-right arch shoulder
-    accents += makeTinyStarFlower(334, 62, 6, "#6b1118");
-    accents += makeTinyStarFlower(316, 76, 5, "#7d1922");
-    accents += makeTinyStarFlower(356, 84, 5.2, "#5c0c14");
-    accents += makeTinyStarFlower(282, 38, 4.5, "#7d1922");
-
-    // 3. LEFT & RIGHT SLENDER SIDE SPRIGS (mid-page framing)
-    // Left vertical stems & buds
-    leaves += `<path d="M 6 390 Q 24 350 18 308" stroke="#4f0a10" stroke-width="1.1" fill="none" stroke-opacity="0.75" />`;
-    leaves += `<path d="M 8 440 Q 22 415 16 385" stroke="#4f0a10" stroke-width="0.9" fill="none" stroke-opacity="0.7" />`;
-    leaves += makeLeaf(18, 345, 16, 4, 24, "#4b090f", 0.8);
-    leaves += makeLeaf(15, 326, 14, 3.5, -20, "#661018", 0.8);
-    accents += makeTinyStarFlower(18, 308, 5.5, "#6e131b");
-    accents += makeTinyStarFlower(24, 338, 4.5, "#821822");
-    accents += makeTinyStarFlower(14, 368, 5, "#5c0c14");
-
-    // Right vertical stems & buds
-    leaves += `<path d="M 394 370 Q 374 328 380 282" stroke="#4f0a10" stroke-width="1.1" fill="none" stroke-opacity="0.75" />`;
-    leaves += `<path d="M 392 435 Q 376 405 384 374" stroke="#4f0a10" stroke-width="0.9" fill="none" stroke-opacity="0.7" />`;
-    leaves += makeLeaf(381, 326, 16, 4, -22, "#4b090f", 0.8);
-    leaves += makeLeaf(384, 304, 14, 3.5, 18, "#661018", 0.8);
-    accents += makeTinyStarFlower(380, 282, 5.5, "#6e131b");
-    accents += makeTinyStarFlower(374, 314, 4.5, "#821822");
-    accents += makeTinyStarFlower(386, 352, 5, "#5c0c14");
-
-    // 4. BOTTOM-LEFT: Lush crimson & wine floral cluster
-    const blLeaves = [
-      [14, 620, 42, 10, 26], [30, 646, 38, 9, 44], [58, 678, 36, 9, 66],
-      [90, 704, 34, 8, 82], [10, 580, 30, 7, 15],
-    ];
-    blLeaves.forEach(([x, y, l, w, rot], i) => {
-      leaves += makeLeaf(x, y, l, w, rot, i % 2 === 0 ? "#2e0408" : "#4b0a10", 0.9);
-    });
-
-    const blClusters = [
-      [16, 704, 18], [40, 706, 16], [66, 708, 14], [94, 710, 11],
-      [14, 678, 16], [36, 682, 14], [58, 690, 11], [14, 650, 14],
-      [34, 658, 11], [12, 624, 11], [28, 634, 8], [14, 598, 8],
-    ];
-    blClusters.forEach(([x, y, r], idx) => {
-      const pal = idx % 3 === 0 ? burgundyDeep : idx % 3 === 1 ? burgundyRich : burgundySoft;
-      florals += makeBlossom(x, y, r, 6, pal, rand() * 60);
-    });
-    accents += makeTinyStarFlower(50, 654, 5.2, "#6e131b");
-    accents += makeTinyStarFlower(78, 686, 4.6, "#871b25");
-    accents += makeTinyStarFlower(22, 566, 4.5, "#6e131b");
-
-    // 5. BOTTOM-RIGHT: Rich foliage & floral base behind couple placeholder
-    const brLeaves = [
-      [386, 640, 42, 10, -24], [364, 668, 38, 9, -45], [336, 694, 34, 8, -72],
-    ];
-    brLeaves.forEach(([x, y, l, w, rot], i) => {
-      leaves += makeLeaf(x, y, l, w, rot, i % 2 === 0 ? "#2e0408" : "#49090f", 0.9);
-    });
-    const brClusters = [
-      [386, 706, 17], [362, 708, 14], [338, 710, 11],
-      [388, 680, 15], [368, 686, 12], [388, 656, 12],
-    ];
-    brClusters.forEach(([x, y, r], idx) => {
-      florals += makeBlossom(x, y, r, 6, idx % 2 === 0 ? burgundyDeep : burgundyRich, rand() * 60);
-    });
-
-    // Subtle 4-point gold sparkles matching screenshots
-    accents += makeSparkle(248, 642, 6);
-    accents += makeSparkle(354, 562, 4.5);
-    accents += makeSparkle(88, 166, 4.5);
-
-    return `
-      <svg class="florals-svg" viewBox="0 0 400 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <defs>
-          <filter id="${shadowId}" x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="1" dy="2" stdDeviation="2.5" flood-color="#2a0609" flood-opacity="0.22" />
-          </filter>
-        </defs>
-        <g class="florals-leaves">${leaves}</g>
-        <g class="florals-blossoms" filter="url(#${shadowId})">${florals}</g>
-        <g class="florals-accents">${accents}</g>
-      </svg>
-    `;
+  function buildFloralCornersMarkup(assetSrc, corners) {
+    const encodedSrc = encodeURI(assetSrc);
+    return corners
+      .map(
+        (corner) => `
+          <div class="floral-corner floral-corner--${corner}" aria-hidden="true">
+            <img
+              class="floral-corner__img"
+              src="${encodedSrc}"
+              alt=""
+              loading="eager"
+              decoding="async"
+            />
+          </div>
+        `
+      )
+      .join("");
   }
 
   function initArtwork() {
@@ -333,9 +143,20 @@
     document.querySelectorAll("[data-diamonds]").forEach((el) => {
       el.innerHTML = buildDiamondsMarkup();
     });
+
+    const floralsCfg = (typeof WEDDING_CONFIG !== "undefined" && WEDDING_CONFIG.florals) || {};
+    const defaultAsset =
+      floralsCfg.asset || "assets/photos/Crimson Floral Corner Frame with Golden Sprigs.png";
+    const defaultCorners = Array.isArray(floralsCfg.corners)
+      ? floralsCfg.corners
+      : ["top-left", "top-right", "bottom-left", "bottom-right"];
+
     document.querySelectorAll("[data-florals]").forEach((el) => {
-      const variant = el.getAttribute("data-florals") || "cover";
-      el.innerHTML = buildFloralsMarkup(variant);
+      const customCorners = el.getAttribute("data-floral-corners");
+      const corners = customCorners
+        ? customCorners.split(",").map((c) => c.trim()).filter(Boolean)
+        : defaultCorners;
+      el.innerHTML = buildFloralCornersMarkup(defaultAsset, corners);
     });
   }
 

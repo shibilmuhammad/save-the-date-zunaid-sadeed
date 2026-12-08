@@ -17,7 +17,7 @@ const WEDDING_CONFIG = {
 
   audio: {
     enabled: true,
-    src: "assets/photos/audio/kudmayi-film-version-8k-video-rocky-aur-rani-kii-prem-kahaani-ranveer-alia-sha_U36Mu7GB.mp3",
+    src: "assets/photos/audio/kudmayi-film-version-8k-video-rocky-aur-rani-kii-prem-kahaani-ranveer-alia-sha_oPZlAkct.mp3",
     loop: true,
   },
 

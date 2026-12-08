@@ -121,7 +121,6 @@
       return;
     }
 
-    const scrollRoot = document.querySelector(".scroll-wrapper");
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -130,7 +129,7 @@
           }
         });
       },
-      { root: scrollRoot, threshold: 0.35 }
+      { threshold: 0.25 }
     );
 
     pages.forEach((page) => observer.observe(page));
@@ -144,7 +143,7 @@
           }
         });
       },
-      { root: scrollRoot, threshold: 0.14 }
+      { threshold: 0.1 }
     );
     cards.forEach((card) => cardObserver.observe(card));
 
@@ -187,18 +186,16 @@
     });
 
     function resizeAll() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       instances.forEach(({ canvas }) => {
         const rect = canvas.getBoundingClientRect();
-        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        canvas.width = Math.max(1, Math.floor(rect.width));
+        canvas.height = Math.max(1, Math.floor(rect.height));
       });
     }
 
     resizeAll();
     window.addEventListener("resize", resizeAll, { passive: true });
 
-    const scrollRoot = document.querySelector(".scroll-wrapper");
     const cardsFlow = document.querySelector(".cards-flow");
     if ("IntersectionObserver" in window) {
       const visObserver = new IntersectionObserver(
@@ -219,7 +216,7 @@
             }
           });
         },
-        { root: scrollRoot, threshold: 0.05 }
+        { threshold: 0.02 }
       );
       instances.forEach((i) => {
         if (!i.canvas.parentElement.classList.contains("fixed-stage")) {
@@ -237,6 +234,12 @@
 
     let lastTime = performance.now();
     function tick(now) {
+      if (document.hidden) {
+        lastTime = now;
+        requestAnimationFrame(tick);
+        return;
+      }
+
       const dt = Math.min(now - lastTime, 50);
       lastTime = now;
 
@@ -244,7 +247,6 @@
         if (!active || !ctx) return;
         const w = canvas.width;
         const h = canvas.height;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
         ctx.clearRect(0, 0, w, h);
 
         for (const p of petals) {
@@ -265,7 +267,7 @@
           ctx.rotate(p.rot);
           ctx.fillStyle = p.color;
           ctx.beginPath();
-          ctx.ellipse(0, 0, p.rx * dpr, p.ry * dpr, 0, 0, Math.PI * 2);
+          ctx.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
@@ -724,6 +726,11 @@
     if (window.WeddingArtwork) {
       window.WeddingArtwork.init();
     }
+    document.querySelectorAll(".map-frame").forEach((frame) => {
+      frame.addEventListener("click", () => frame.classList.add("is-interactive"));
+      frame.addEventListener("mouseleave", () => frame.classList.remove("is-interactive"));
+    });
+
     setupScrollInteractions();
     setupScratchCard();
     initPetals();

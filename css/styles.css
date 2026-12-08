@@ -33,11 +33,13 @@
 
 html {
   overflow-x: hidden;
+  overflow-x: clip;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   background: var(--bg-outer);
   color: var(--ink);
   font-family: var(--font-serif);
+  scroll-behavior: smooth;
 }
 
 body {
@@ -45,6 +47,12 @@ body {
   background: var(--bg-outer);
   display: flex;
   justify-content: center;
+  overscroll-behavior-y: none;
+}
+
+body.is-intro-active {
+  overflow: hidden;
+  height: 100svh;
 }
 
 #root {
@@ -61,7 +69,9 @@ body {
   position: fixed;
   top: 0;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate3d(-50%, 0, 0);
+  will-change: transform;
+  contain: layout style paint;
   width: 100%;
   max-width: 444px;
   height: 100svh;
@@ -74,12 +84,6 @@ body {
   position: relative;
   z-index: 2;
   width: 100%;
-  height: 100svh;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scroll-snap-type: y proximity;
-  scroll-behavior: smooth;
-  scrollbar-width: none;
   background: transparent;
   transition: opacity 1.15s cubic-bezier(0.4, 0, 0.2, 1), transform 1.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -87,7 +91,6 @@ body {
 body.is-intro-active .scroll-wrapper {
   opacity: 0;
   transform: scale(0.985);
-  overflow-y: hidden;
   pointer-events: none;
 }
 
@@ -363,11 +366,14 @@ body.is-intro-active .scroll-wrapper {
 }
 
 @keyframes musicPulse {
-  0%, 100% {
+
+  0%,
+  100% {
     box-shadow:
       0 4px 14px rgba(24, 3, 5, 0.36),
       0 0 0 0 rgba(218, 182, 116, 0.35);
   }
+
   50% {
     box-shadow:
       0 4px 14px rgba(24, 3, 5, 0.36),
@@ -389,7 +395,7 @@ body.is-intro-active .scroll-wrapper {
   height: 100svh;
   min-height: 580px;
   overflow: hidden;
-  scroll-snap-align: start;
+  contain: layout style paint;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -989,10 +995,6 @@ body.is-intro-active .scroll-wrapper {
    Small Viewports & Reduced Motion
    ========================================================================== */
 @media (max-height: 600px) {
-  .scroll-wrapper {
-    scroll-snap-type: y proximity;
-  }
-
   .page__content {
     padding-top: 64px;
     padding-bottom: 102px;
@@ -1008,8 +1010,11 @@ body.is-intro-active .scroll-wrapper {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scroll-wrapper {
+  html {
     scroll-behavior: auto;
+  }
+
+  .scroll-wrapper {
     transition: none;
   }
 
@@ -1062,6 +1067,7 @@ body.is-intro-active .scroll-wrapper {
   position: relative;
   width: 100%;
   border-radius: 14px;
+  contain: layout style paint;
   background: linear-gradient(180deg,
       rgba(251, 243, 234, 0.96) 0%,
       rgba(244, 229, 213, 0.96) 100%);
@@ -1433,6 +1439,11 @@ body.is-intro-active .scroll-wrapper {
   height: 100%;
   border: 0;
   display: block;
+  pointer-events: none;
+}
+
+.map-frame.is-interactive .map-frame__iframe {
+  pointer-events: auto;
 }
 
 .map-frame__badge {
